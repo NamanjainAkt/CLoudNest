@@ -78,7 +78,7 @@ export class BiometricService {
     try {
       const status = await this.checkAvailability();
       if (!status.hasHardware || !status.isEnrolled) {
-        return true; // Bypass gracefully if device doesn't support biometrics
+        return false;
       }
 
       const result = await LocalAuthentication.authenticateAsync({

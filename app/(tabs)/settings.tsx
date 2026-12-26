@@ -119,6 +119,16 @@ export default function SettingsScreen() {
 
   const handleToggleBiometrics = async (val: boolean) => {
     if (val) {
+      const status = await BiometricService.checkAvailability();
+      if (!status.hasHardware || !status.isEnrolled) {
+        setInfoDialog({
+          visible: true,
+          title: 'Biometrics Unavailable',
+          message: 'Set up Face ID or a fingerprint on this device before enabling the vault lock.',
+        });
+        return;
+      }
+
       const success = await BiometricService.authenticate('Authenticate to enable screen lock');
       if (success) {
         setBiometrics(true);
