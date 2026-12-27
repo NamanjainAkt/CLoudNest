@@ -112,8 +112,6 @@ export class MtprotoSenderPool {
   private senders: MTProtoSender[] = [];
   private poolSize: number;
   private rrIndex = 0;
-  private initPromise: Promise<void> | null = null;
-  private keepAliveTimer: any = null;
 
   constructor(client: TelegramClient, dcId: number, poolSize = 4) {
     this.client = client;
@@ -122,116 +120,32 @@ export class MtprotoSenderPool {
   }
 
   async ensureReady(): Promise<void> {
-    this.senders = this.senders.filter((s) => s.isConnected());
-    if (this.senders.length > 0) return;
-    if (this.initPromise) return this.initPromise;
-
-    this.initPromise = (async () => {
-      const clientAny = this.client as any;
-      if (typeof clientAny._createExportedSender !== 'function' || typeof clientAny._connectSender !== 'function') {
-        return;
-      }
-      const targetDcId = clientAny.session?.dcId || this.dcId;
-      const extraCount = Math.max(0, this.poolSize - 1);
-      const results = await Promise.allSettled(
-        Array.from({ length: extraCount }, async () => {
-          const sender: MTProtoSender = clientAny._createExportedSender(targetDcId);
-          await clientAny._connectSender(sender, targetDcId);
-          return sender;
-        })
-      );
-
-      for (const res of results) {
-        if (res.status === 'fulfilled' && res.value && res.value.isConnected()) {
-          this.senders.push(res.value);
-        }
-      }
-
-      if (this.senders.length > 0 && !this.keepAliveTimer) {
-        this.keepAliveTimer = setInterval(() => {
-          for (const sender of this.senders) {
-            if (sender.isConnected()) {
-              Promise.resolve(sender.send(new Api.Ping({ pingId: BigInt(Date.now()) as any }))).catch(() => {});
-            }
-          }
-        }, 20000);
-        if (typeof this.keepAliveTimer?.unref === 'function') {
-          this.keepAliveTimer.unref();
-        }
-      }
-    })().finally(() => {
-      this.initPromise = null;
-    });
-
-    return this.initPromise;
+    // Route all requests through the client's primary authenticated MTProto sender.
+    // Spawning extra same-DC senders via _createExportedSender shares the authKey
+    // without running InvokeWithLayer/InitConnection, causing SOCKET_TIMEOUT failures
+    // (previously fixed in commit 87f24a3).
+    return Promise.resolve();
   }
 
   async send(request: any): Promise<any> {
-    const connectedSenders = this.senders.filter((s) => s.isConnected());
-    const totalSlots = connectedSenders.length + 1;
-    const slot = this.rrIndex++ % totalSlots;
-
-    if (slot === 0 || connectedSenders.length === 0) {
-      return this.client.invoke(request);
-    }
-
-    const sender = connectedSenders[slot - 1];
-    if (!sender) {
-      return this.client.invoke(request);
-    }
-    try {
-      return await sender.send(request);
-    } catch (err: any) {
-      const msg = err?.message || '';
-      if (msg.includes('Not connected') || msg.includes('CONNECTION_NOT_INITED') || msg.includes('TIMEOUT')) {
-        this.evictSender(sender);
-        return this.client.invoke(request);
-      }
-      throw err;
-    }
+    this.rrIndex++;
+    return this.client.invoke(request);
   }
 
-  evictSender(sender: MTProtoSender): void {
-    this.senders = this.senders.filter((s) => s !== sender);
-    try {
-      Promise.resolve(sender.disconnect()).catch(() => {});
-    } catch {}
+  evictSender(_sender: MTProtoSender): void {
+    // No-op when multiplexing over the primary authenticated sender
   }
 
   async sendWithTimeout(request: any, timeoutMs = 15000): Promise<any> {
-    const connectedSenders = this.senders.filter((s) => s.isConnected());
-    const totalSlots = connectedSenders.length + 1;
-    const slot = this.rrIndex++ % totalSlots;
-
-    if (slot === 0 || connectedSenders.length === 0) {
-      let tid: any;
-      try {
-        return await Promise.race([
-          this.client.invoke(request),
-          new Promise((_, reject) => {
-            tid = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), timeoutMs);
-          }),
-        ]);
-      } finally {
-        if (tid) clearTimeout(tid);
-      }
-    }
-
-    const sender = connectedSenders[slot - 1]!;
+    this.rrIndex++;
     let tid: any;
     try {
       return await Promise.race([
-        sender.send(request),
+        this.client.invoke(request),
         new Promise((_, reject) => {
           tid = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), timeoutMs);
         }),
       ]);
-    } catch (err: any) {
-      const msg = err?.message || '';
-      if (msg.includes('SOCKET_TIMEOUT') || msg.includes('Not connected') || msg.includes('CONNECTION_NOT_INITED')) {
-        this.evictSender(sender);
-      }
-      throw err;
     } finally {
       if (tid) clearTimeout(tid);
     }
@@ -246,17 +160,11 @@ export class MtprotoSenderPool {
   }
 
   getActiveSenderCount(): number {
-    return 1 + this.senders.filter((s) => s.isConnected()).length;
+    return 1;
   }
 
   async destroy(): Promise<void> {
-    if (this.keepAliveTimer) {
-      clearInterval(this.keepAliveTimer);
-      this.keepAliveTimer = null;
-    }
-    const toClose = this.senders;
     this.senders = [];
-    await Promise.allSettled(toClose.map((s) => s.disconnect()));
   }
 }
 
@@ -807,7 +715,11 @@ class GramJSClientService {
             if (priorCompleted.has(partIndex)) {
               continue;
             }
-            const partBuffer = blockBuffer.subarray(offset, offset + partLength) as Buffer;
+            const partBuffer = Buffer.from(
+              blockBuffer.buffer,
+              blockBuffer.byteOffset + offset,
+              partLength
+            );
 
             if (md5) {
               md5.update(partBuffer);
