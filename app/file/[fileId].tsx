@@ -63,29 +63,43 @@ export default function FileDetailsScreen() {
   const [isDownloadingFromCloud, setIsDownloadingFromCloud] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const inFlightDownloadRef = React.useRef<Promise<string | null> | null>(null);
 
-  const fetchFromCloud = async (item: FileRecord) => {
-    if (!item.telegramMessageId) return;
-    setIsDownloadingFromCloud(true);
-    setDownloadError(null);
-    setDownloadProgress(0);
-    try {
-      const downloadedPath = await MTProtoClient.downloadFile(
-        item.telegramChannelId,
-        item.telegramMessageId,
-        item.name,
-        (progress) => {
-          setDownloadProgress(progress);
-        }
-      );
-      setFile((prev) => (prev ? { ...prev, localCachePath: downloadedPath } : null));
-      setIsDownloadingFromCloud(false);
-      await FileDao.updateLocalCachePath(item.id, downloadedPath);
-    } catch (err: any) {
-      console.warn('[FileDetailsScreen] Auto download failed:', err);
-      setDownloadError(err?.message || 'Could not fetch file from Telegram Cloud');
-      setIsDownloadingFromCloud(false);
+  const fetchFromCloud = async (item: FileRecord): Promise<string | null> => {
+    if (!item.telegramMessageId) return null;
+    if (inFlightDownloadRef.current) {
+      return inFlightDownloadRef.current;
     }
+
+    const promise = (async () => {
+      setIsDownloadingFromCloud(true);
+      setDownloadError(null);
+      setDownloadProgress(0);
+      try {
+        const downloadedPath = await MTProtoClient.downloadFile(
+          item.telegramChannelId,
+          item.telegramMessageId,
+          item.name,
+          (progress) => {
+            setDownloadProgress(progress);
+          }
+        );
+        setFile((prev) => (prev ? { ...prev, localCachePath: downloadedPath } : null));
+        setIsDownloadingFromCloud(false);
+        await FileDao.updateLocalCachePath(item.id, downloadedPath);
+        return downloadedPath;
+      } catch (err: any) {
+        console.warn('[FileDetailsScreen] Cloud download failed:', err);
+        setDownloadError(err?.message || 'Could not fetch file from Telegram Cloud');
+        setIsDownloadingFromCloud(false);
+        return null;
+      } finally {
+        inFlightDownloadRef.current = null;
+      }
+    })();
+
+    inFlightDownloadRef.current = promise;
+    return promise;
   };
 
   useEffect(() => {
@@ -158,16 +172,7 @@ export default function FileDetailsScreen() {
       }
 
       if (!exists && file.telegramMessageId) {
-        setIsDownloadingFromCloud(true);
-        targetPath = await MTProtoClient.downloadFile(
-          file.telegramChannelId,
-          file.telegramMessageId,
-          file.name,
-          (progress) => setDownloadProgress(progress)
-        );
-        setFile((prev) => (prev ? { ...prev, localCachePath: targetPath } : null));
-        await FileDao.updateLocalCachePath(file.id, targetPath);
-        setIsDownloadingFromCloud(false);
+        targetPath = await fetchFromCloud(file);
       }
 
       const ext = file.extension.toLowerCase();
@@ -210,10 +215,21 @@ export default function FileDetailsScreen() {
   const handleShareFile = async () => {
     if (!file) return;
     try {
-      if (file.localCachePath) {
+      let targetPath = file.localCachePath || null;
+      let exists = false;
+      if (targetPath) {
+        try {
+          const info = await FileSystem.getInfoAsync(targetPath);
+          exists = info.exists;
+        } catch {}
+      }
+      if (!exists && file.telegramMessageId) {
+        targetPath = await fetchFromCloud(file);
+      }
+      if (targetPath) {
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
-          await Sharing.shareAsync(file.localCachePath, {
+          await Sharing.shareAsync(targetPath, {
             mimeType: file.mimeType,
             dialogTitle: `Share ${file.name}`,
           });

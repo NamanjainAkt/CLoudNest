@@ -76,6 +76,12 @@ export default function HomeDashboardScreen() {
 
   const handlePickImage = async () => {
     try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted && perm.status !== 'granted') {
+        const { Alert } = require('react-native');
+        Alert.alert('Permission Required', 'Please grant photo library access to upload media.');
+        return;
+      }
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.All,
         quality: 1,
@@ -97,31 +103,42 @@ export default function HomeDashboardScreen() {
         await addUploadQueueItems(queueItems);
         router.push('/(tabs)/uploads');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      const { Alert } = require('react-native');
+      Alert.alert('Upload Error', err?.message || 'Could not pick media.');
     }
   };
 
   const handleTakePhoto = async () => {
     try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted && perm.status !== 'granted') {
+        const { Alert } = require('react-native');
+        Alert.alert('Permission Required', 'Please grant camera access to capture photos.');
+        return;
+      }
       const res = await ImagePicker.launchCameraAsync({
         quality: 1,
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const asset = res.assets[0];
         const fileName = `PHOTO_${Date.now()}.jpg`;
+        const fileSize = asset.fileSize || 1024 * 1024 * 2.5;
         await addUploadQueueItem({
           filePath: asset.uri,
           fileName,
-          fileSize: asset.fileSize || 1024 * 1024 * 2.5,
-          mimeType: 'image/jpeg',
+          fileSize,
+          mimeType: asset.mimeType || 'image/jpeg',
           targetFolderId: null,
-          totalChunks: 5,
+          totalChunks: Math.max(1, Math.ceil(fileSize / (512 * 1024))),
         });
         router.push('/(tabs)/uploads');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      const { Alert } = require('react-native');
+      Alert.alert('Camera Error', err?.message || 'Could not capture photo.');
     }
   };
 

@@ -48,7 +48,9 @@ export default function UploadsScreen() {
   });
 
   const activeItems = uploadQueue.filter((i) => i.status === 'uploading');
-  const activeCount = activeItems.length;
+  const activeCount = uploadQueue.filter(
+    (i) => i.status === 'uploading' || i.status === 'pending' || i.status === 'paused'
+  ).length;
   const completedCount = uploadQueue.filter((i) => i.status === 'completed').length;
   const failedCount = uploadQueue.filter((i) => i.status === 'failed').length;
 

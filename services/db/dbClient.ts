@@ -4,12 +4,25 @@ import { CREATE_TABLES_SQL } from './schema';
 import { FileRecord, FolderRecord, UploadQueueItem, StorageBreakdown } from '../types/models';
 
 let databaseInstance: SQLite.SQLiteDatabase | null = null;
+let dbInitPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
-  if (!databaseInstance) {
-    databaseInstance = await SQLite.openDatabaseAsync('cloudnest_vault.db');
-    await databaseInstance.execAsync(CREATE_TABLES_SQL);
-    await databaseInstance.execAsync(`
+  if (databaseInstance) {
+    return databaseInstance;
+  }
+  if (dbInitPromise) {
+    return dbInitPromise;
+  }
+
+  dbInitPromise = (async () => {
+    const db = await SQLite.openDatabaseAsync('cloudnest_vault.db');
+    await db.execAsync(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      PRAGMA temp_store = MEMORY;
+    `);
+    await db.execAsync(CREATE_TABLES_SQL);
+    await db.execAsync(`
       CREATE TABLE IF NOT EXISTS upload_queue_v2 (
         id TEXT PRIMARY KEY,
         targetFolderId TEXT,
@@ -26,28 +39,55 @@ export async function getDb(): Promise<SQLite.SQLiteDatabase> {
         createdAt INTEGER,
         updatedAt INTEGER,
         retryCount INTEGER,
-        errorMessage TEXT
+        errorMessage TEXT,
+        telegramFileId TEXT,
+        completedParts TEXT
       );
     `);
     try {
-      await databaseInstance.execAsync(`ALTER TABLE upload_queue_v2 ADD COLUMN errorMessage TEXT;`);
+      await db.execAsync(`ALTER TABLE upload_queue_v2 ADD COLUMN errorMessage TEXT;`);
     } catch {}
     try {
-      await databaseInstance.execAsync(`CREATE INDEX IF NOT EXISTS idx_files_tg_msg ON files(telegram_message_id);`);
+      await db.execAsync(`ALTER TABLE upload_queue_v2 ADD COLUMN telegramFileId TEXT;`);
     } catch {}
-    await seedInitialDataIfNeeded(databaseInstance);
-    await cleanupDuplicateFiles(databaseInstance);
+    try {
+      await db.execAsync(`ALTER TABLE upload_queue_v2 ADD COLUMN completedParts TEXT;`);
+    } catch {}
+    try {
+      await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_files_tg_msg ON files(telegram_message_id);`);
+    } catch {}
+    await seedInitialDataIfNeeded(db);
+    await cleanupDuplicateFiles(db);
+    databaseInstance = db;
+    return db;
+  })().finally(() => {
+    dbInitPromise = null;
+  });
+
+  return dbInitPromise;
+}
+
+export async function clearAllVaultData(): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.withTransactionAsync(async () => {
+      await db.runAsync('DELETE FROM files');
+      await db.runAsync('DELETE FROM folders');
+      await db.runAsync('DELETE FROM upload_queue_v2');
+      await db.runAsync('DELETE FROM app_settings');
+    });
+  } catch (err) {
+    console.warn('[dbClient] clearAllVaultData error:', err);
   }
-  return databaseInstance;
 }
 
 async function cleanupDuplicateFiles(db: SQLite.SQLiteDatabase): Promise<void> {
   try {
-    const dupGroups = await db.getAllAsync<{ telegram_message_id: number; count: number }>(
-      `SELECT telegram_message_id, COUNT(*) as count 
+    const dupGroups = await db.getAllAsync<{ telegram_channel_id: string; telegram_message_id: number; count: number }>(
+      `SELECT telegram_channel_id, telegram_message_id, COUNT(*) as count 
        FROM files 
        WHERE telegram_message_id IS NOT NULL AND telegram_message_id > 0 AND is_deleted = 0
-       GROUP BY telegram_message_id 
+       GROUP BY telegram_channel_id, telegram_message_id 
        HAVING count > 1`
     );
 
@@ -55,13 +95,12 @@ async function cleanupDuplicateFiles(db: SQLite.SQLiteDatabase): Promise<void> {
       const rows = await db.getAllAsync<any>(
         `SELECT id, local_cache_path, telegram_channel_id, created_at 
          FROM files 
-         WHERE telegram_message_id = ? AND is_deleted = 0
+         WHERE telegram_channel_id = ? AND telegram_message_id = ? AND is_deleted = 0
          ORDER BY 
            (CASE WHEN local_cache_path IS NOT NULL AND local_cache_path != '' THEN 0 ELSE 1 END),
-           (CASE WHEN telegram_channel_id != 'me' THEN 0 ELSE 1 END),
            (CASE WHEN id LIKE 'file_tg_%' THEN 0 ELSE 1 END),
            created_at ASC`,
-        [group.telegram_message_id]
+        [group.telegram_channel_id, group.telegram_message_id]
       );
 
       if (rows && rows.length > 1) {
@@ -112,7 +151,35 @@ const VALID_QUEUE_COLUMNS = new Set([
   'updatedAt',
   'retryCount',
   'errorMessage',
+  'telegramFileId',
+  'completedParts',
 ]);
+
+export const AppSettingsDao = {
+  async get(key: string): Promise<string | null> {
+    try {
+      const db = await getDb();
+      const row = await db.getFirstAsync<{ value: string }>(
+        `SELECT value FROM app_settings WHERE key = ? LIMIT 1`,
+        [key]
+      );
+      return row?.value ?? null;
+    } catch {
+      return null;
+    }
+  },
+  async set(key: string, value: string): Promise<void> {
+    try {
+      const db = await getDb();
+      await db.runAsync(
+        `INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)`,
+        [key, value]
+      );
+    } catch (err) {
+      console.warn('[AppSettingsDao] set error:', err);
+    }
+  },
+};
 
 export const UploadQueueDao = {
   async getAll(): Promise<UploadQueueItem[]> {
@@ -129,8 +196,8 @@ export const UploadQueueDao = {
     try {
       const db = await getDb();
       await db.runAsync(
-        `INSERT OR REPLACE INTO upload_queue_v2 (id, targetFolderId, filePath, fileName, fileSize, mimeType, status, progress, currentChunk, speed, totalChunks, eta, createdAt, updatedAt, retryCount, errorMessage)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO upload_queue_v2 (id, targetFolderId, filePath, fileName, fileSize, mimeType, status, progress, currentChunk, speed, totalChunks, eta, createdAt, updatedAt, retryCount, errorMessage, telegramFileId, completedParts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           item.id,
           item.targetFolderId ?? null,
@@ -148,6 +215,8 @@ export const UploadQueueDao = {
           item.updatedAt,
           item.retryCount,
           (item as any).errorMessage ?? null,
+          item.telegramFileId ?? null,
+          item.completedParts ?? null,
         ]
       );
     } catch (err) {
@@ -286,16 +355,16 @@ export const FileDao = {
     if (category && category !== 'all') {
       if (category === 'documents') {
         const quoted = DOC_EXTENSIONS.map((e) => `'${e}'`).join(',');
-        sql += ` AND (extension IN (${quoted}))`;
+        sql += ` AND (LOWER(extension) IN (${quoted}))`;
       } else if (category === 'images' || category === 'media') {
         const quoted = MEDIA_EXTENSIONS.map((e) => `'${e}'`).join(',');
-        sql += ` AND (extension IN (${quoted}))`;
+        sql += ` AND (LOWER(extension) IN (${quoted}))`;
       } else if (category === 'audio') {
         const quoted = AUDIO_EXTENSIONS.map((e) => `'${e}'`).join(',');
-        sql += ` AND (extension IN (${quoted}))`;
+        sql += ` AND (LOWER(extension) IN (${quoted}))`;
       } else if (category === 'archives') {
-        const knownOthers = [...DOC_EXTENSIONS, ...MEDIA_EXTENSIONS, ...AUDIO_EXTENSIONS].map((e) => `'${e}'`).join(',');
-        sql += ` AND (extension NOT IN (${knownOthers}))`;
+        const quoted = ARCHIVE_EXTENSIONS.map((e) => `'${e}'`).join(',');
+        sql += ` AND (LOWER(extension) IN (${quoted}))`;
       }
     }
 
@@ -327,11 +396,11 @@ export const FileDao = {
     const db = await getDb();
     const now = Date.now();
 
-    // Prevent duplicate records for the same Telegram message or ID
+    // Prevent duplicate records for the same Telegram message in the same channel
     if (file.telegramMessageId && file.telegramMessageId > 0) {
       const existing = await db.getFirstAsync<{ id: string; local_cache_path: string | null; telegram_channel_id: string }>(
-        `SELECT id, local_cache_path, telegram_channel_id FROM files WHERE id = ? OR telegram_message_id = ? LIMIT 1`,
-        [file.id, file.telegramMessageId]
+        `SELECT id, local_cache_path, telegram_channel_id FROM files WHERE id = ? OR (telegram_channel_id = ? AND telegram_message_id = ?) LIMIT 1`,
+        [file.id, file.telegramChannelId, file.telegramMessageId]
       );
       if (existing) {
         if (file.localCachePath && !existing.local_cache_path) {
@@ -375,32 +444,57 @@ export const FileDao = {
   },
 
   async syncRemoteFiles(remoteFiles: Omit<FileRecord, 'createdAt' | 'updatedAt'>[]): Promise<number> {
+    if (remoteFiles.length === 0) return 0;
     const db = await getDb();
     let importedCount = 0;
-    for (const file of remoteFiles) {
-      if (!file.telegramMessageId) continue;
-      const existing = await db.getFirstAsync<{ id: string; local_cache_path: string | null; telegram_channel_id: string }>(
-        `SELECT id, local_cache_path, telegram_channel_id FROM files WHERE id = ? OR telegram_message_id = ? LIMIT 1`,
-        [file.id, file.telegramMessageId]
-      );
-      if (!existing) {
-        await this.insertFile(file);
-        importedCount++;
-      } else {
-        if (file.localCachePath && !existing.local_cache_path) {
+    const now = Date.now();
+    await db.withTransactionAsync(async () => {
+      for (const file of remoteFiles) {
+        if (!file.telegramMessageId) continue;
+        const existing = await db.getFirstAsync<{ id: string; local_cache_path: string | null; telegram_channel_id: string }>(
+          `SELECT id, local_cache_path, telegram_channel_id FROM files WHERE id = ? OR (telegram_channel_id = ? AND telegram_message_id = ?) LIMIT 1`,
+          [file.id, file.telegramChannelId, file.telegramMessageId]
+        );
+        if (!existing) {
           await db.runAsync(
-            `UPDATE files SET local_cache_path = ?, updated_at = ? WHERE id = ?`,
-            [file.localCachePath, Date.now(), existing.id]
+            `INSERT OR REPLACE INTO files (id, folder_id, name, size, mime_type, extension, telegram_message_id, telegram_channel_id, is_encrypted, encryption_iv, sha256_hash, local_cache_path, is_favorite, is_deleted, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              file.id,
+              file.folderId,
+              file.name,
+              file.size,
+              file.mimeType,
+              file.extension,
+              file.telegramMessageId,
+              file.telegramChannelId,
+              file.isEncrypted ? 1 : 0,
+              file.encryptionIv,
+              file.sha256Hash,
+              file.localCachePath || null,
+              file.isFavorite ? 1 : 0,
+              file.isDeleted ? 1 : 0,
+              now,
+              now,
+            ]
           );
-        }
-        if (existing.telegram_channel_id === 'me' && file.telegramChannelId && file.telegramChannelId !== 'me') {
-          await db.runAsync(
-            `UPDATE files SET telegram_channel_id = ?, updated_at = ? WHERE id = ?`,
-            [file.telegramChannelId, Date.now(), existing.id]
-          );
+          importedCount++;
+        } else {
+          if (file.localCachePath && !existing.local_cache_path) {
+            await db.runAsync(
+              `UPDATE files SET local_cache_path = ?, updated_at = ? WHERE id = ?`,
+              [file.localCachePath, now, existing.id]
+            );
+          }
+          if (existing.telegram_channel_id === 'me' && file.telegramChannelId && file.telegramChannelId !== 'me') {
+            await db.runAsync(
+              `UPDATE files SET telegram_channel_id = ?, updated_at = ? WHERE id = ?`,
+              [file.telegramChannelId, now, existing.id]
+            );
+          }
         }
       }
-    }
+    });
     return importedCount;
   },
 
@@ -547,27 +641,24 @@ export const FileDao = {
 export const FolderDao = {
   async getAllFolders(): Promise<FolderRecord[]> {
     const db = await getDb();
-    const folders = await db.getAllAsync<any>(
-      `SELECT * FROM folders WHERE is_deleted = 0 ORDER BY name ASC`
+    const rows = await db.getAllAsync<any>(
+      `SELECT f.*, COUNT(fl.id) as item_count, COALESCE(SUM(fl.size), 0) as total_size
+       FROM folders f
+       LEFT JOIN files fl ON fl.folder_id = f.id AND fl.is_deleted = 0
+       WHERE f.is_deleted = 0
+       GROUP BY f.id
+       ORDER BY f.name ASC`
     );
-    const result: FolderRecord[] = [];
-    for (const f of folders) {
-      const stats = await db.getFirstAsync<{ count: number; totalSize: number | null }>(
-        `SELECT COUNT(*) as count, SUM(size) as totalSize FROM files WHERE folder_id = ? AND is_deleted = 0`,
-        [f.id]
-      );
-      result.push({
-        id: f.id,
-        parentId: f.parent_id,
-        name: f.name,
-        itemCount: stats?.count || 0,
-        totalSize: stats?.totalSize || 0,
-        isDeleted: f.is_deleted === 1,
-        createdAt: f.created_at,
-        updatedAt: f.updated_at,
-      });
-    }
-    return result;
+    return rows.map((f: any) => ({
+      id: f.id,
+      parentId: f.parent_id,
+      name: f.name,
+      itemCount: Number(f.item_count) || 0,
+      totalSize: Number(f.total_size) || 0,
+      isDeleted: f.is_deleted === 1,
+      createdAt: f.created_at,
+      updatedAt: f.updated_at,
+    }));
   },
 
   async getFolderById(folderId: string): Promise<FolderRecord | null> {
@@ -609,16 +700,30 @@ export const FolderDao = {
   async deleteFolder(folderId: string): Promise<void> {
     const db = await getDb();
     const now = Date.now();
-    // Soft delete the folder
-    await db.runAsync(
-      `UPDATE folders SET is_deleted = 1, updated_at = ? WHERE id = ?`,
-      [now, folderId]
-    );
-    // Soft delete files in the folder
-    await db.runAsync(
-      `UPDATE files SET is_deleted = 1, deleted_at = ?, updated_at = ? WHERE folder_id = ?`,
-      [now, now, folderId]
-    );
+    // Collect folder and all descendant subfolders recursively
+    const allFolderIds = [folderId];
+    let frontier = [folderId];
+    while (frontier.length > 0) {
+      const placeholders = frontier.map(() => '?').join(',');
+      const children = await db.getAllAsync<{ id: string }>(
+        `SELECT id FROM folders WHERE parent_id IN (${placeholders}) AND is_deleted = 0`,
+        frontier
+      );
+      frontier = children.map((c) => c.id);
+      allFolderIds.push(...frontier);
+    }
+
+    const placeholders = allFolderIds.map(() => '?').join(',');
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `UPDATE folders SET is_deleted = 1, updated_at = ? WHERE id IN (${placeholders})`,
+        [now, ...allFolderIds]
+      );
+      await db.runAsync(
+        `UPDATE files SET is_deleted = 1, deleted_at = ?, updated_at = ? WHERE folder_id IN (${placeholders})`,
+        [now, now, ...allFolderIds]
+      );
+    });
   },
 };
 

@@ -29,6 +29,7 @@ import { TopHeader } from '../../components/common/TopHeader';
 import { FilterChip } from '../../components/common/FilterChip';
 import { FileListItem } from '../../components/file-manager/FileListItem';
 import { FileDao } from '../../services/db/dbClient';
+import { useVaultStore } from '../../store/useVaultStore';
 import { SecureStorageService } from '../../services/crypto/secureStore';
 import { FileRecord } from '../../services/types/models';
 import { CustomConfirmDialog } from '../../components/common/CustomConfirmDialog';
@@ -152,7 +153,7 @@ export default function SearchScreen() {
 
   const handleToggleFavorite = async (file: FileRecord) => {
     try {
-      await FileDao.toggleFavorite(file.id);
+      await useVaultStore.getState().toggleFavorite(file.id);
       setActionModalVisible(false);
       executeSearch();
     } catch (err) {
@@ -170,7 +171,7 @@ export default function SearchScreen() {
     if (actionFile) {
       try {
         setDeleteLoading(true);
-        await FileDao.moveToTrash(actionFile.id);
+        await useVaultStore.getState().moveToTrash(actionFile.id);
         setDeleteLoading(false);
         setDeleteConfirmVisible(false);
         executeSearch();

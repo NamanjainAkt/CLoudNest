@@ -95,7 +95,7 @@ export const UploadBottomSheet: React.FC<UploadBottomSheetProps> = ({
                 <TouchableOpacity
                   onPress={() => {
                     onClose();
-                    onPickDocument();
+                    setTimeout(() => onPickDocument(), 250);
                   }}
                   style={[
                     styles.optionCard,
@@ -137,7 +137,7 @@ export const UploadBottomSheet: React.FC<UploadBottomSheetProps> = ({
                 <TouchableOpacity
                   onPress={() => {
                     onClose();
-                    onPickImage();
+                    setTimeout(() => onPickImage(), 250);
                   }}
                   style={[
                     styles.optionCard,
@@ -179,7 +179,7 @@ export const UploadBottomSheet: React.FC<UploadBottomSheetProps> = ({
                 <TouchableOpacity
                   onPress={() => {
                     onClose();
-                    onTakePhoto();
+                    setTimeout(() => onTakePhoto(), 250);
                   }}
                   style={[
                     styles.optionCard,

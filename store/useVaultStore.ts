@@ -1,11 +1,14 @@
 // store/useVaultStore.ts
 import { create } from 'zustand';
 import { FileRecord, FolderRecord, UploadQueueItem, StorageBreakdown, TelegramSession } from '../services/types/models';
-import { FileDao, FolderDao, getDb, UploadQueueDao } from '../services/db/dbClient';
+import { FileDao, FolderDao, getDb, UploadQueueDao, clearAllVaultData } from '../services/db/dbClient';
 import { MTProtoClient } from '../services/telegram/mtprotoClient';
 import { SecureStorageService } from '../services/crypto/secureStore';
 import { BackgroundSync } from '../services/sync/backgroundSync';
 import * as FileSystem from 'expo-file-system/legacy';
+import { InteractionManager } from 'react-native';
+
+const lastQueueDbPersistAt = new Map<string, number>();
 
 interface VaultState {
   isInitialized: boolean;
@@ -36,8 +39,10 @@ interface VaultState {
   moveFile: (fileId: string, targetFolderId: string | null) => Promise<void>;
   addUploadQueueItem: (item: Omit<UploadQueueItem, 'id' | 'status' | 'progress' | 'currentChunk' | 'speed' | 'retryCount' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   addUploadQueueItems: (items: Omit<UploadQueueItem, 'id' | 'status' | 'progress' | 'currentChunk' | 'speed' | 'retryCount' | 'createdAt' | 'updatedAt'>[]) => Promise<void>;
-  updateQueueItemProgress: (id: string, progress: number, currentChunk: number, speed: string, totalChunks?: number, eta?: string) => void;
+  updateQueueItemProgress: (id: string, progress: number, currentChunk: number, speed: string, totalChunks?: number, eta?: string, telegramFileId?: string, completedParts?: string) => void;
+  updateQueueItemResumeState: (id: string, telegramFileId: string, completedParts: string) => void;
   markQueueItemComplete: (id: string, newFile: Omit<FileRecord, 'createdAt' | 'updatedAt'>) => Promise<void>;
+  markQueueItemPendingRetry: (id: string, error: string) => void;
   markQueueItemFailed: (id: string, error: string) => void;
   cancelQueueItem: (id: string) => void;
   pauseQueueItem: (id: string) => void;
@@ -72,19 +77,30 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       const existingSession = await MTProtoClient.init();
       if (existingSession) {
         set({ session: existingSession });
-        get().syncWithTelegramCloud().catch((err) => {
-          console.warn('Background sync error on init:', err);
-        });
       }
       await get().loadVaultData();
       const dbQueue = await UploadQueueDao.getAll();
       const queue = dbQueue.map(item => {
         if (item.status === 'uploading') {
+          UploadQueueDao.update(item.id, { status: 'paused', speed: '0 MB/s', updatedAt: Date.now() }).catch(() => {});
           return { ...item, status: 'paused' as const, speed: '0 MB/s' };
         }
         return item;
       });
       set({ isInitialized: true, uploadQueue: queue });
+
+      if (existingSession) {
+        const triggerSync = () => {
+          get().syncWithTelegramCloud().catch((err) => {
+            console.warn('Background sync error on init:', err);
+          });
+        };
+        if (InteractionManager?.runAfterInteractions) {
+          InteractionManager.runAfterInteractions(triggerSync);
+        } else {
+          setTimeout(triggerSync, 0);
+        }
+      }
     } catch (err) {
       console.error('VaultStore init error:', err);
       set({ isInitialized: true });
@@ -97,6 +113,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       const channelId = get().session?.channelId;
       const remoteFiles = await MTProtoClient.syncFilesFromChannel(channelId);
       const count = await FileDao.syncRemoteFiles(remoteFiles);
+      await MTProtoClient.commitSyncWatermarks();
       await get().loadVaultData();
       return count;
     } catch (err) {
@@ -224,7 +241,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    UploadQueueDao.insert(newItem).catch(() => {});
+    await UploadQueueDao.insert(newItem);
     set((state) => ({ uploadQueue: [newItem, ...state.uploadQueue] }));
     setTimeout(() => {
       BackgroundSync.processNextPendingUpload();
@@ -243,20 +260,19 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       createdAt: Date.now() + index,
       updatedAt: Date.now() + index,
     }));
-    for (const newItem of newItems) {
-      UploadQueueDao.insert(newItem).catch(() => {});
-    }
+    await Promise.all(newItems.map((newItem) => UploadQueueDao.insert(newItem)));
     set((state) => ({ uploadQueue: [...newItems, ...state.uploadQueue] }));
     setTimeout(() => {
       BackgroundSync.processNextPendingUpload();
     }, 0);
   },
 
-  updateQueueItemProgress: (id, progress, currentChunk, speed, totalChunks, eta) => {
+  updateQueueItemProgress: (id, progress, currentChunk, speed, totalChunks, eta, telegramFileId, completedParts) => {
     const item = get().uploadQueue.find(i => i.id === id);
     if (!item) return;
     const now = Date.now();
-    const shouldUpdateDb = progress >= 1.0 || (now - (item.updatedAt || 0) >= 5000);
+    const prevPersist = lastQueueDbPersistAt.get(id) || 0;
+    const shouldUpdateDb = progress >= 1.0 || (now - prevPersist >= 5000);
     const updatedFields: Partial<UploadQueueItem> = {
       status: item.status === 'paused' ? 'paused' : 'uploading',
       progress,
@@ -264,10 +280,13 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       speed,
       eta: eta !== undefined ? eta : item.eta,
       totalChunks: totalChunks !== undefined ? totalChunks : item.totalChunks,
+      ...(telegramFileId !== undefined ? { telegramFileId } : {}),
+      ...(completedParts !== undefined ? { completedParts } : {}),
       updatedAt: now,
     };
     
     if (shouldUpdateDb) {
+      lastQueueDbPersistAt.set(id, now);
       UploadQueueDao.update(id, updatedFields).catch(err => console.error(err));
     }
 
@@ -276,7 +295,19 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     }));
   },
 
+  updateQueueItemResumeState: (id, telegramFileId, completedParts) => {
+    const fields = { telegramFileId, completedParts, updatedAt: Date.now() };
+    UploadQueueDao.update(id, fields).catch(() => {});
+    set((state) => ({
+      uploadQueue: state.uploadQueue.map((i) => i.id === id ? { ...i, ...fields } : i),
+    }));
+  },
+
   markQueueItemComplete: async (id, newFile) => {
+    if (!get().uploadQueue.some((item) => item.id === id)) {
+      return;
+    }
+    lastQueueDbPersistAt.delete(id);
     await FileDao.insertFile(newFile);
     await UploadQueueDao.delete(id);
     set((state) => ({
@@ -289,7 +320,20 @@ export const useVaultStore = create<VaultState>((set, get) => ({
     await get().loadVaultData();
   },
 
+  markQueueItemPendingRetry: (id, error) => {
+    const current = get().uploadQueue.find((i) => i.id === id);
+    const nextRetry = (current?.retryCount || 0) + 1;
+    const fields = { status: 'pending' as const, retryCount: nextRetry, errorMessage: error, speed: '0 MB/s', eta: undefined, updatedAt: Date.now() };
+    UploadQueueDao.update(id, fields).catch(() => {});
+    set((state) => ({
+      uploadQueue: state.uploadQueue.map((item) =>
+        item.id === id ? { ...item, ...fields } : item
+      ),
+    }));
+  },
+
   markQueueItemFailed: (id, error) => {
+    lastQueueDbPersistAt.delete(id);
     const fields = { status: 'failed' as const, errorMessage: error, speed: '0 MB/s', eta: undefined, updatedAt: Date.now() };
     UploadQueueDao.update(id, fields).catch(() => {});
     set((state) => ({
@@ -300,6 +344,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   },
 
   cancelQueueItem: (id) => {
+    lastQueueDbPersistAt.delete(id);
     UploadQueueDao.delete(id).catch(() => {});
     set((state) => ({
       uploadQueue: state.uploadQueue.filter((item) => item.id !== id),
@@ -317,7 +362,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   },
 
   resumeQueueItem: (id) => {
-    const fields = { status: 'uploading' as const, currentChunk: 0, progress: 0.0, speed: '0 MB/s', updatedAt: Date.now() };
+    const fields = { status: 'pending' as const, errorMessage: null, speed: '0 MB/s', updatedAt: Date.now() };
     UploadQueueDao.update(id, fields).catch(() => {});
     set((state) => ({
       uploadQueue: state.uploadQueue.map((item) =>
@@ -332,7 +377,7 @@ export const useVaultStore = create<VaultState>((set, get) => ({
   pauseAllUploads: () => {
     set((state) => {
       const newQueue = state.uploadQueue.map((item) => {
-        if (item.status === 'uploading') {
+        if (item.status === 'uploading' || item.status === 'pending') {
           const fields = { status: 'paused' as const, speed: '0 MB/s', updatedAt: Date.now() };
           UploadQueueDao.update(item.id, fields).catch(() => {});
           return { ...item, ...fields };
@@ -345,6 +390,24 @@ export const useVaultStore = create<VaultState>((set, get) => ({
 
   signOut: async () => {
     await MTProtoClient.signOut();
-    set({ session: null });
+    await clearAllVaultData();
+    set({
+      session: null,
+      recentFiles: [],
+      folders: [],
+      trashFiles: [],
+      uploadQueue: [],
+      currentFolderId: null,
+      storageStats: {
+        totalUsedBytes: 0,
+        mediaBytes: 0,
+        docsBytes: 0,
+        archivesBytes: 0,
+        audioBytes: 0,
+        otherBytes: 0,
+        totalFiles: 0,
+        totalFolders: 0,
+      },
+    });
   },
 }));

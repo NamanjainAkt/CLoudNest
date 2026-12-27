@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   Image as RNImage,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
@@ -120,9 +120,11 @@ export default function FolderBrowserScreen() {
     }
   }, [folderId]);
 
-  useEffect(() => {
-    loadFolderContent();
-  }, [loadFolderContent]);
+  useFocusEffect(
+    useCallback(() => {
+      loadFolderContent();
+    }, [loadFolderContent])
+  );
 
   const handlePickDocument = async () => {
     try {
@@ -150,6 +152,12 @@ export default function FolderBrowserScreen() {
 
   const handlePickImage = async () => {
     try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted && perm.status !== 'granted') {
+        const { Alert } = require('react-native');
+        Alert.alert('Permission Required', 'Please grant photo library access to upload media.');
+        return;
+      }
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.All,
         quality: 1,
@@ -169,29 +177,37 @@ export default function FolderBrowserScreen() {
           };
         });
         await addUploadQueueItems(queueItems);
-        setSheetVisible(false);
         router.push('/(tabs)/uploads');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      const { Alert } = require('react-native');
+      Alert.alert('Upload Error', err?.message || 'Could not pick media.');
     }
   };
 
   const handleTakePhoto = async () => {
     try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted && perm.status !== 'granted') {
+        const { Alert } = require('react-native');
+        Alert.alert('Permission Required', 'Please grant camera access to capture photos.');
+        return;
+      }
       const res = await ImagePicker.launchCameraAsync({
         quality: 1,
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const asset = res.assets[0];
         const fileName = `PHOTO_${Date.now()}.jpg`;
+        const fileSize = asset.fileSize || 1024 * 1024 * 2.5;
         await addUploadQueueItem({
           filePath: asset.uri,
           fileName,
-          fileSize: asset.fileSize || 1024 * 1024 * 2.5,
-          mimeType: 'image/jpeg',
+          fileSize,
+          mimeType: asset.mimeType || 'image/jpeg',
           targetFolderId: folderId,
-          totalChunks: 5,
+          totalChunks: Math.max(1, Math.ceil(fileSize / (512 * 1024))),
         });
         setSheetVisible(false);
         router.push('/(tabs)/uploads');

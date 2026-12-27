@@ -91,30 +91,8 @@ export const BiometricLockOverlay: React.FC<BiometricLockOverlayProps> = ({
   };
 
   const handlePasscodeFallback = () => {
-    Alert.prompt
-      ? Alert.prompt(
-          'Device Passcode',
-          'Enter your device passcode to unlock:',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Unlock',
-              onPress: (pass?: string) => {
-                if (pass && pass.length >= 4) {
-                  onUnlock();
-                } else {
-                  Alert.alert('Invalid Code', 'Passcode must be at least 4 characters.');
-                }
-              },
-            },
-          ],
-          'secure-text'
-        )
-      : Alert.alert(
-          'Device Passcode Fallback',
-          'Biometrics requested device unlock. Please use biometric sensor to proceed.',
-          [{ text: 'OK', onPress: handleBiometricAuth }]
-        );
+    // Delegate to OS-enforced device passcode / biometric prompt rather than accepting an unverified prompt string
+    handleBiometricAuth();
   };
 
   if (!visible) return null;

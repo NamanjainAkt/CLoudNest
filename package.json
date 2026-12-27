@@ -12,13 +12,11 @@
     "test": "node --test __tests__/*.mjs"
   },
   "dependencies": {
-    "@expo/vector-icons": "^15.0.2",
     "assert": "^2.1.0",
     "buffer": "^6.0.3",
     "crypto-browserify": "^3.12.1",
     "events": "^3.3.0",
     "expo": "~57.0.25",
-    "expo-clipboard": "~57.0.2",
     "expo-constants": "^57.0.19",
     "expo-crypto": "~57.0.3",
     "expo-document-picker": "~57.0.2",

@@ -2,6 +2,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { useVaultStore } from '../../store/useVaultStore';
 import { MTProtoClient } from '../telegram/mtprotoClient';
+import { parsePartRanges, serializePartRanges } from '../telegram/gramjsClient';
 import { SecureStorageService } from '../crypto/secureStore';
 import { UploadQueueItem } from '../types/models';
 
@@ -112,12 +113,16 @@ class BackgroundSyncManager {
       } catch {}
 
       const totalParts = Math.max(1, Math.ceil(actualSize / (512 * 1024)));
+      const completedSet = parsePartRanges(nextItem.completedParts);
+      let activeFileIdHex = nextItem.telegramFileId || '';
+      let partsSinceLastPersist = 0;
 
       // 2. Stream chunked upload directly to Telegram MTProto
+      const initialProgress = completedSet.size > 0 ? Math.min(0.99, completedSet.size / totalParts) : 0.0;
       store.updateQueueItemProgress(
         nextItem.id,
-        0.0,
-        0,
+        initialProgress,
+        completedSet.size,
         '0 MB/s',
         totalParts,
         'Calculating...'
@@ -125,63 +130,93 @@ class BackgroundSyncManager {
 
       let lastProgressDispatchTime = 0;
 
-      const uploadRes = await MTProtoClient.uploadFileStreaming(
-        nextItem.filePath,
-        nextItem.fileName,
-        actualSize,
-        masterKey || '',
-        (progress, currentPart, total, speedText, eta) => {
-          const now = Date.now();
-          // Throttle store updates to once per 400ms unless complete (progress >= 1.0)
-          if (progress >= 1.0 || now - lastProgressDispatchTime >= 400) {
-            lastProgressDispatchTime = now;
-            store.updateQueueItemProgress(
-              nextItem.id,
-              progress,
-              currentPart,
-              speedText || '0 MB/s',
-              total,
-              eta
-            );
+      try {
+        const uploadRes = await MTProtoClient.uploadFileStreaming(
+          nextItem.filePath,
+          nextItem.fileName,
+          actualSize,
+          masterKey || '',
+          (progress, currentPart, total, speedText, eta) => {
+            const now = Date.now();
+            // Throttle store updates to once per 400ms unless complete (progress >= 1.0)
+            if (progress >= 1.0 || now - lastProgressDispatchTime >= 400) {
+              lastProgressDispatchTime = now;
+              const serialized = completedSet.size > 0 ? serializePartRanges(completedSet) : undefined;
+              store.updateQueueItemProgress(
+                nextItem.id,
+                progress,
+                currentPart,
+                speedText || '0 MB/s',
+                total,
+                eta,
+                activeFileIdHex || undefined,
+                serialized
+              );
+            }
+          },
+          () => {
+            const item = useVaultStore.getState().uploadQueue.find((i) => i.id === nextItem.id);
+            return !item || item.status === 'paused';
+          },
+          nextItem.mimeType,
+          undefined,
+          0,
+          {
+            existingFileIdHex: nextItem.telegramFileId,
+            completedParts: completedSet,
+            onChunkUploaded: (fileIdHex, partIndex) => {
+              activeFileIdHex = fileIdHex;
+              completedSet.add(partIndex);
+              partsSinceLastPersist++;
+              if (partsSinceLastPersist >= 8) {
+                partsSinceLastPersist = 0;
+                store.updateQueueItemResumeState(
+                  nextItem.id,
+                  activeFileIdHex,
+                  serializePartRanges(completedSet)
+                );
+              }
+            },
           }
-        },
-        () => {
-          const item = useVaultStore.getState().uploadQueue.find((i) => i.id === nextItem.id);
-          return !item || item.status === 'paused';
-        },
-        nextItem.mimeType,
-        undefined,
-        0
-      );
+        );
 
-      // Verify item wasn't paused or cancelled before final DB commit
-      const finalItem = useVaultStore.getState().uploadQueue.find((i) => i.id === nextItem.id);
-      if (!finalItem || finalItem.status === 'paused') {
-        return;
+        // Verify item wasn't paused or cancelled before final DB commit
+        const finalItem = useVaultStore.getState().uploadQueue.find((i) => i.id === nextItem.id);
+        if (!finalItem || finalItem.status === 'paused') {
+          if (activeFileIdHex && completedSet.size > 0) {
+            store.updateQueueItemResumeState(nextItem.id, activeFileIdHex, serializePartRanges(completedSet));
+          }
+          return;
+        }
+
+        // 3. Mark Complete in local SQLite Virtual File System
+        const ext = nextItem.fileName.split('.').pop() || 'bin';
+        const fileId = uploadRes.messageId
+          ? `file_tg_${uploadRes.channelId}_${uploadRes.messageId}`
+          : `file_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+        await store.markQueueItemComplete(nextItem.id, {
+          id: fileId,
+          folderId: nextItem.targetFolderId,
+          name: nextItem.fileName,
+          size: actualSize || nextItem.fileSize,
+          mimeType: nextItem.mimeType,
+          extension: ext,
+          telegramMessageId: uploadRes.messageId > 0 ? uploadRes.messageId : null,
+          telegramChannelId: uploadRes.channelId,
+          isEncrypted: false,
+          encryptionIv: '',
+          sha256Hash: uploadRes.sha256Hash || '',
+          localCachePath: nextItem.filePath,
+          isFavorite: false,
+          isDeleted: false,
+        });
+      } catch (uploadErr) {
+        if (activeFileIdHex && completedSet.size > 0) {
+          store.updateQueueItemResumeState(nextItem.id, activeFileIdHex, serializePartRanges(completedSet));
+        }
+        throw uploadErr;
       }
-
-      // 3. Mark Complete in local SQLite Virtual File System
-      const ext = nextItem.fileName.split('.').pop() || 'bin';
-      const fileId = uploadRes.messageId
-        ? `file_tg_${uploadRes.messageId}`
-        : `file_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-      await store.markQueueItemComplete(nextItem.id, {
-        id: fileId,
-        folderId: nextItem.targetFolderId,
-        name: nextItem.fileName,
-        size: actualSize || nextItem.fileSize,
-        mimeType: nextItem.mimeType,
-        extension: ext,
-        telegramMessageId: uploadRes.messageId,
-        telegramChannelId: uploadRes.channelId,
-        isEncrypted: false,
-        encryptionIv: '',
-        sha256Hash: uploadRes.sha256Hash || '',
-        localCachePath: nextItem.filePath,
-        isFavorite: false,
-        isDeleted: false,
-      });
     } catch (err: any) {
       const currentItem = useVaultStore.getState().uploadQueue.find((i) => i.id === nextItem.id);
       if (!currentItem) {
@@ -190,15 +225,27 @@ class BackgroundSyncManager {
       }
 
       if (currentItem.status === 'paused' || err?.message === 'UPLOAD_ABORTED') {
-        // When an item is aborted because it was paused, do NOT mark it as failed. Keep it in paused state.
-        if (currentItem.status !== 'paused') {
+        // Only auto-pause if the item is still in 'uploading' state (i.e. not already paused and not resumed to 'pending')
+        if (currentItem.status === 'uploading') {
           store.pauseQueueItem(nextItem.id);
         }
         return;
       }
 
+      const errMsg = err?.message || 'Sync failed';
+      const isTransientOffline =
+        errMsg.includes('timed out') ||
+        errMsg.includes('Not connected') ||
+        errMsg.includes('network') ||
+        errMsg.includes('FLOOD_WAIT');
+      if (isTransientOffline && nextItem.retryCount < 3) {
+        console.warn(`[BackgroundSync] Transient error for ${nextItem.fileName}, keeping pending:`, errMsg);
+        store.markQueueItemPendingRetry(nextItem.id, errMsg);
+        return;
+      }
+
       console.warn(`[BackgroundSync] Upload failed for ${nextItem.fileName}:`, err);
-      store.markQueueItemFailed(nextItem.id, err?.message || 'Sync failed');
+      store.markQueueItemFailed(nextItem.id, errMsg);
     }
   }
 

@@ -56,6 +56,8 @@ export interface UploadQueueItem {
   eta?: string; // e.g. "1m 24s", "45s"
   retryCount: number;
   errorMessage?: string | null;
+  telegramFileId?: string | null;
+  completedParts?: string | null;
   createdAt: number;
   updatedAt: number;
 }

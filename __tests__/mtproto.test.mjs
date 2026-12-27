@@ -819,6 +819,62 @@ test('Telegram MTProto Transport & Edge Node Routing', async (t) => {
     assert.strictEqual(parsedSavedFiles[0].telegramMessageId, 501);
     assert.strictEqual(parsedSavedFiles[1].telegramMessageId, 504);
   });
+
+  await t.test('Chunk-level resume part range serialization and parsing', () => {
+    const serialize = (parts) => {
+      if (parts.size === 0) return '';
+      const sorted = Array.from(parts).sort((a, b) => a - b);
+      const ranges = [];
+      let start = sorted[0];
+      let prev = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        const curr = sorted[i];
+        if (curr === prev + 1) {
+          prev = curr;
+        } else {
+          ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+          start = curr;
+          prev = curr;
+        }
+      }
+      ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+      return ranges.join(',');
+    };
+
+    const parse = (raw) => {
+      const result = new Set();
+      if (!raw || !raw.trim()) return result;
+      for (const token of raw.split(',')) {
+        const trimmed = token.trim();
+        if (!trimmed) continue;
+        const dashIdx = trimmed.indexOf('-');
+        if (dashIdx === -1) {
+          const n = parseInt(trimmed, 10);
+          if (!isNaN(n) && n >= 0) result.add(n);
+        } else {
+          const start = parseInt(trimmed.slice(0, dashIdx), 10);
+          const end = parseInt(trimmed.slice(dashIdx + 1), 10);
+          if (!isNaN(start) && !isNaN(end) && end >= start && end - start <= 100000) {
+            for (let i = start; i <= end; i++) result.add(i);
+          }
+        }
+      }
+      return result;
+    };
+
+    assert.strictEqual(serialize(new Set()), '');
+    assert.strictEqual(parse('').size, 0);
+
+    const sample = new Set([0, 1, 2, 5, 7, 8, 9, 12]);
+    const encoded = serialize(sample);
+    assert.strictEqual(encoded, '0-2,5,7-9,12');
+
+    const decoded = parse(encoded);
+    assert.strictEqual(decoded.size, sample.size);
+    for (const part of sample) {
+      assert.ok(decoded.has(part));
+    }
+  });
 });
 
 

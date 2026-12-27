@@ -147,14 +147,6 @@ class NativeMTProtoClient {
     return session;
   }
 
-  async uploadFileBlob(
-    fileBuffer: ArrayBuffer,
-    fileName: string,
-    onProgress?: (progress: number, currentPart: number, totalParts: number) => void
-  ): Promise<MTProtoUploadResult> {
-    return await GramJSClient.uploadEncryptedBlob(fileBuffer, fileName, onProgress);
-  }
-
   async uploadFileStreaming(
     filePath: string,
     fileName: string,
@@ -170,7 +162,12 @@ class NativeMTProtoClient {
     shouldAbort?: () => boolean,
     mimeType?: string,
     customConcurrency?: number,
-    resumeFromChunk?: number
+    resumeFromChunk?: number,
+    resumeOptions?: {
+      existingFileIdHex?: string | null;
+      completedParts?: Set<number>;
+      onChunkUploaded?: (fileIdHex: string, partIndex: number) => void;
+    }
   ): Promise<MTProtoUploadResult> {
     return await GramJSClient.uploadFileStreaming(
       filePath,
@@ -181,12 +178,17 @@ class NativeMTProtoClient {
       shouldAbort,
       mimeType,
       customConcurrency,
-      resumeFromChunk
+      resumeFromChunk,
+      resumeOptions
     );
   }
 
   async syncFilesFromChannel(channelId?: string): Promise<Omit<FileRecord, 'createdAt' | 'updatedAt'>[]> {
     return await GramJSClient.syncFilesFromChannel(channelId);
+  }
+
+  async commitSyncWatermarks(): Promise<void> {
+    return await GramJSClient.commitSyncWatermarks();
   }
 
   async downloadFile(
@@ -196,6 +198,13 @@ class NativeMTProtoClient {
     onProgress?: (progress: number) => void
   ): Promise<string> {
     return await GramJSClient.downloadFile(channelId, messageId, fileName, onProgress);
+  }
+
+  async downloadThumbnail(
+    channelId?: string | null,
+    messageId?: number | null
+  ): Promise<string | null> {
+    return await GramJSClient.downloadThumbnail(channelId, messageId);
   }
 
   async signOut(): Promise<void> {

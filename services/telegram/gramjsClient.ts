@@ -5,7 +5,6 @@ import { Buffer } from 'buffer';
 import crypto from 'crypto-browserify';
 import { TelegramClient, Api } from 'telegram';
 import { StringSession } from 'telegram/sessions';
-import { CustomFile } from 'telegram/client/uploads';
 import { readBigIntFromBuffer, generateRandomBytes } from 'telegram/Helpers';
 import * as FileSystem from 'expo-file-system/legacy';
 import ReactNativeBlobUtil from 'react-native-blob-util';
@@ -64,6 +63,49 @@ export function getAdaptiveWorkerCount(fileSize: number): number {
   return 4;
 }
 
+export function serializePartRanges(parts: Set<number>): string {
+  if (parts.size === 0) return '';
+  const sorted = Array.from(parts).sort((a, b) => a - b);
+  const ranges: string[] = [];
+  let start = sorted[0]!;
+  let prev = sorted[0]!;
+  for (let i = 1; i < sorted.length; i++) {
+    const curr = sorted[i]!;
+    if (curr === prev + 1) {
+      prev = curr;
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+      start = curr;
+      prev = curr;
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+  return ranges.join(',');
+}
+
+export function parsePartRanges(raw?: string | null): Set<number> {
+  const result = new Set<number>();
+  if (!raw || !raw.trim()) return result;
+  for (const token of raw.split(',')) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    const dashIdx = trimmed.indexOf('-');
+    if (dashIdx === -1) {
+      const n = parseInt(trimmed, 10);
+      if (!isNaN(n) && n >= 0) result.add(n);
+    } else {
+      const start = parseInt(trimmed.slice(0, dashIdx), 10);
+      const end = parseInt(trimmed.slice(dashIdx + 1), 10);
+      if (!isNaN(start) && !isNaN(end) && end >= start && end - start <= 100000) {
+        for (let i = start; i <= end; i++) {
+          result.add(i);
+        }
+      }
+    }
+  }
+  return result;
+}
+
 export class MtprotoSenderPool {
   private client: TelegramClient;
   private dcId: number;
@@ -71,7 +113,7 @@ export class MtprotoSenderPool {
   private poolSize: number;
   private rrIndex = 0;
   private initPromise: Promise<void> | null = null;
-  private exportedAuth: { id: any; bytes: any } | null = null;
+  private keepAliveTimer: any = null;
 
   constructor(client: TelegramClient, dcId: number, poolSize = 4) {
     this.client = client;
@@ -80,12 +122,119 @@ export class MtprotoSenderPool {
   }
 
   async ensureReady(): Promise<void> {
-    return Promise.resolve();
+    this.senders = this.senders.filter((s) => s.isConnected());
+    if (this.senders.length > 0) return;
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = (async () => {
+      const clientAny = this.client as any;
+      if (typeof clientAny._createExportedSender !== 'function' || typeof clientAny._connectSender !== 'function') {
+        return;
+      }
+      const targetDcId = clientAny.session?.dcId || this.dcId;
+      const extraCount = Math.max(0, this.poolSize - 1);
+      const results = await Promise.allSettled(
+        Array.from({ length: extraCount }, async () => {
+          const sender: MTProtoSender = clientAny._createExportedSender(targetDcId);
+          await clientAny._connectSender(sender, targetDcId);
+          return sender;
+        })
+      );
+
+      for (const res of results) {
+        if (res.status === 'fulfilled' && res.value && res.value.isConnected()) {
+          this.senders.push(res.value);
+        }
+      }
+
+      if (this.senders.length > 0 && !this.keepAliveTimer) {
+        this.keepAliveTimer = setInterval(() => {
+          for (const sender of this.senders) {
+            if (sender.isConnected()) {
+              Promise.resolve(sender.send(new Api.Ping({ pingId: BigInt(Date.now()) as any }))).catch(() => {});
+            }
+          }
+        }, 20000);
+        if (typeof this.keepAliveTimer?.unref === 'function') {
+          this.keepAliveTimer.unref();
+        }
+      }
+    })().finally(() => {
+      this.initPromise = null;
+    });
+
+    return this.initPromise;
   }
 
   async send(request: any): Promise<any> {
-    this.rrIndex++;
-    return this.client.invoke(request);
+    const connectedSenders = this.senders.filter((s) => s.isConnected());
+    const totalSlots = connectedSenders.length + 1;
+    const slot = this.rrIndex++ % totalSlots;
+
+    if (slot === 0 || connectedSenders.length === 0) {
+      return this.client.invoke(request);
+    }
+
+    const sender = connectedSenders[slot - 1];
+    if (!sender) {
+      return this.client.invoke(request);
+    }
+    try {
+      return await sender.send(request);
+    } catch (err: any) {
+      const msg = err?.message || '';
+      if (msg.includes('Not connected') || msg.includes('CONNECTION_NOT_INITED') || msg.includes('TIMEOUT')) {
+        this.evictSender(sender);
+        return this.client.invoke(request);
+      }
+      throw err;
+    }
+  }
+
+  evictSender(sender: MTProtoSender): void {
+    this.senders = this.senders.filter((s) => s !== sender);
+    try {
+      Promise.resolve(sender.disconnect()).catch(() => {});
+    } catch {}
+  }
+
+  async sendWithTimeout(request: any, timeoutMs = 15000): Promise<any> {
+    const connectedSenders = this.senders.filter((s) => s.isConnected());
+    const totalSlots = connectedSenders.length + 1;
+    const slot = this.rrIndex++ % totalSlots;
+
+    if (slot === 0 || connectedSenders.length === 0) {
+      let tid: any;
+      try {
+        return await Promise.race([
+          this.client.invoke(request),
+          new Promise((_, reject) => {
+            tid = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), timeoutMs);
+          }),
+        ]);
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    }
+
+    const sender = connectedSenders[slot - 1]!;
+    let tid: any;
+    try {
+      return await Promise.race([
+        sender.send(request),
+        new Promise((_, reject) => {
+          tid = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), timeoutMs);
+        }),
+      ]);
+    } catch (err: any) {
+      const msg = err?.message || '';
+      if (msg.includes('SOCKET_TIMEOUT') || msg.includes('Not connected') || msg.includes('CONNECTION_NOT_INITED')) {
+        this.evictSender(sender);
+      }
+      throw err;
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
   }
 
   async invoke(request: any): Promise<any> {
@@ -96,8 +245,18 @@ export class MtprotoSenderPool {
     return this.poolSize;
   }
 
+  getActiveSenderCount(): number {
+    return 1 + this.senders.filter((s) => s.isConnected()).length;
+  }
+
   async destroy(): Promise<void> {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
+    const toClose = this.senders;
     this.senders = [];
+    await Promise.allSettled(toClose.map((s) => s.disconnect()));
   }
 }
 
@@ -147,9 +306,10 @@ class GramJSClientService {
     '902d6cd0485b8127cdcb635b24028ac4';
   private dcId = Number(process.env.EXPO_PUBLIC_TELEGRAM_DC_ID) || 4; // Frankfurt DC4
   private connected = false;
-  private isConnecting = false;
+  private connectPromise: Promise<TelegramClient> | null = null;
   private currentSession: TelegramSession | null = null;
   private senderPool: MtprotoSenderPool | null = null;
+  private pendingSyncWatermarks: Record<string, number> = {};
 
   async init(): Promise<TelegramSession | null> {
     try {
@@ -180,49 +340,67 @@ class GramJSClientService {
   }
 
   private async ensureConnected(): Promise<TelegramClient> {
-    if (this.client && this.connected) {
+    if (this.client && this.connected && !(this.client as any).disconnected) {
       return this.client;
     }
 
-    if (this.isConnecting) {
-      // Wait for ongoing connection
-      while (this.isConnecting) {
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      if (this.client && this.connected) return this.client;
+    if (this.connectPromise) {
+      return this.connectPromise;
     }
 
-    this.isConnecting = true;
-    try {
-      this.client = new TelegramClient(this.stringSession, this.apiId, this.apiHash, {
-        useWSS: true,
-        connectionRetries: 5,
-        requestRetries: 3,
-        autoReconnect: true,
-      });
+    this.connectPromise = (async () => {
+      try {
+        if (this.client) {
+          try {
+            await this.client.disconnect();
+          } catch {}
+        }
+        if (this.senderPool) {
+          await this.senderPool.destroy().catch(() => {});
+          this.senderPool = null;
+        }
+        this.connected = false;
 
-      await this.client.connect();
-      this.connected = true;
-      this.isConnecting = false;
+        this.client = new TelegramClient(this.stringSession, this.apiId, this.apiHash, {
+          useWSS: true,
+          connectionRetries: 5,
+          requestRetries: 3,
+          autoReconnect: true,
+        });
 
-      // Initialize MTProto sender pool (4 parallel senders)
-      if (!this.senderPool) {
+        let connectTimeoutId: any;
+        try {
+          await Promise.race([
+            this.client.connect(),
+            new Promise((_, reject) => {
+              connectTimeoutId = setTimeout(() => reject(new Error('Telegram connection timed out')), 20000);
+            }),
+          ]);
+        } finally {
+          if (connectTimeoutId) clearTimeout(connectTimeoutId);
+        }
+
+        this.connected = true;
+
+        // Initialize MTProto sender pool (4 parallel senders)
         this.senderPool = new MtprotoSenderPool(this.client, this.dcId, 4);
         this.senderPool.ensureReady().catch(() => {});
+
+        // Route default GramJS getSender calls through the primary authenticated sender
+        // so GramJS's internal 30s exported-sender timeout doesn't drop connections.
+        (this.client as any).getSender = () => Promise.resolve((this.client as any)._sender);
+
+        return this.client;
+      } catch (err) {
+        this.connected = false;
+        console.warn('[GramJS] Connection warning:', err);
+        throw err;
       }
+    })().finally(() => {
+      this.connectPromise = null;
+    });
 
-      // Route all MTProto requests through the primary authenticated sender.
-      // GramJS's default getSender() creates exported senders with a 30-second
-      // auto-disconnect timeout that causes hangs between uploads. The primary
-      // sender stays connected for the lifetime of the client.
-      (this.client as any).getSender = () => Promise.resolve((this.client as any)._sender);
-
-      return this.client;
-    } catch (err) {
-      this.isConnecting = false;
-      console.warn('[GramJS] Connection warning (falling back to edge route):', err);
-      throw err;
-    }
+    return this.connectPromise;
   }
 
   async sendCode(phoneNumber: string): Promise<AuthSendCodeResponse> {
@@ -427,77 +605,6 @@ class GramJSClientService {
     return 'me';
   }
 
-  async uploadEncryptedBlob(
-    fileBuffer: ArrayBuffer,
-    fileName: string,
-    onProgress?: (progress: number, currentPart: number, totalParts: number) => void
-  ): Promise<MTProtoUploadResult> {
-    const client = await this.ensureConnected();
-    let targetPeer: any = 'me';
-    try {
-      targetPeer = await this.resolveTargetPeer(this.currentSession?.channelId);
-    } catch {
-      targetPeer = 'me';
-    }
-
-    const chunkSize = 512 * 1024;
-    const totalParts = Math.max(1, Math.ceil(fileBuffer.byteLength / chunkSize));
-
-    try {
-      const buffer = Buffer.from(fileBuffer);
-      (buffer as any).name = `${fileName}.enc`;
-
-      let sentMsg: any = null;
-      let finalPeerStr = typeof targetPeer === 'string' ? targetPeer : (this.currentSession?.channelId || 'me');
-
-      try {
-        sentMsg = await client.sendFile(targetPeer, {
-          file: buffer,
-          caption: `[CloudNest E2EE] SHA-256 Verified Encrypted Chunk`,
-          forceDocument: true,
-          progressCallback: (progress: number) => {
-            if (onProgress) {
-              const currentPart = Math.min(totalParts, Math.max(1, Math.ceil(progress * totalParts)));
-              onProgress(progress, currentPart, totalParts);
-            }
-          },
-        });
-      } catch (peerErr: any) {
-        // If upload to dedicated channel failed (e.g. invalid entity, permission, or channel deleted),
-        // seamlessly fallback to Telegram Saved Messages ('me') so user never suffers upload failure.
-        if (targetPeer !== 'me') {
-          console.warn('[GramJS] Upload to channel failed, falling back to Saved Messages ("me"):', peerErr);
-          targetPeer = 'me';
-          finalPeerStr = 'me';
-          sentMsg = await client.sendFile('me', {
-            file: buffer,
-            caption: `[CloudNest E2EE] SHA-256 Verified Encrypted Chunk`,
-            forceDocument: true,
-            progressCallback: (progress: number) => {
-              if (onProgress) {
-                const currentPart = Math.min(totalParts, Math.max(1, Math.ceil(progress * totalParts)));
-                onProgress(progress, currentPart, totalParts);
-              }
-            },
-          });
-        } else {
-          throw peerErr;
-        }
-      }
-
-      const messageId = sentMsg ? sentMsg.id : Date.now();
-      return {
-        messageId,
-        channelId: finalPeerStr,
-        bytesUploaded: fileBuffer.byteLength,
-        partsCount: totalParts,
-      };
-    } catch (err: any) {
-      console.error('[GramJS] uploadEncryptedBlob error:', err);
-      throw new Error(`Telegram upload failed: ${err?.message || err}`);
-    }
-  }
-
   async uploadFileStreaming(
     filePath: string,
     fileName: string,
@@ -513,7 +620,12 @@ class GramJSClientService {
     shouldAbort?: () => boolean,
     mimeType?: string,
     customConcurrency?: number,
-    resumeFromChunk?: number
+    resumeFromChunk?: number,
+    resumeOptions?: {
+      existingFileIdHex?: string | null;
+      completedParts?: Set<number>;
+      onChunkUploaded?: (fileIdHex: string, partIndex: number) => void;
+    }
   ): Promise<MTProtoUploadResult> {
     const client = await this.ensureConnected();
     if (this.senderPool) {
@@ -535,18 +647,31 @@ class GramJSClientService {
       }
     } catch {}
 
+    if (!actualSize || actualSize <= 0) {
+      throw new Error(`Cannot upload empty (0-byte) file: ${fileName}`);
+    }
+
     const BLOCK_SIZE = 4 * 1024 * 1024; // 4 MB read block
     const CHUNK_SIZE = 512 * 1024; // 512 KB per MTProto standard
     const totalParts = Math.max(1, Math.ceil(actualSize / CHUNK_SIZE));
     const isLarge = actualSize > 10 * 1024 * 1024; // > 10 MB uses SaveBigFilePart
-    const fileId = readBigIntFromBuffer(generateRandomBytes(8), true, true);
+
+    const fileIdBytes =
+      isLarge && resumeOptions?.existingFileIdHex && resumeOptions.existingFileIdHex.length === 16
+        ? Buffer.from(resumeOptions.existingFileIdHex, 'hex')
+        : Buffer.from(generateRandomBytes(8));
+    const fileIdHex = fileIdBytes.toString('hex');
+    const fileId = readBigIntFromBuffer(fileIdBytes, true, true);
+
+    const priorCompleted = isLarge && resumeOptions?.completedParts ? resumeOptions.completedParts : new Set<number>();
 
     // Only compute MD5 for small files (<= 10MB) where InputFile requires md5Checksum
     // No upload-time SHA-256 calculation to avoid CPU bottlenecks on high throughput transfers
     const md5 = !isLarge ? crypto.createHash('md5') : null;
 
-    // Adaptive chunk workers: >500MB -> 8, 10-500MB -> 4, <10MB -> 2
-    const CONCURRENCY = customConcurrency || Math.min(getAdaptiveWorkerCount(actualSize), totalParts);
+    // Adaptive chunk workers: >200MB -> 8, <=200MB -> 4
+    const remainingPartsCount = Math.max(1, totalParts - priorCompleted.size);
+    const CONCURRENCY = customConcurrency || Math.min(getAdaptiveWorkerCount(actualSize), remainingPartsCount);
     const MAX_QUEUE_BUFFER = 32; // Deep producer queue (32 chunks ≈ 16 MB buffer)
 
     interface PreparedChunk {
@@ -556,8 +681,9 @@ class GramJSClientService {
     }
 
     const readyQueue: PreparedChunk[] = [];
-    let completedPartsCount = 0;
-    let uploadedBytesCount = 0;
+    let completedPartsCount = priorCompleted.size;
+    let uploadedBytesCount = Math.min(actualSize, priorCompleted.size * CHUNK_SIZE);
+    const sessionStartBytes = uploadedBytesCount;
     let aborted = false;
     let producerDone = false;
     const consumerWaiters: (() => void)[] = [];
@@ -580,7 +706,7 @@ class GramJSClientService {
     // Rolling window instantaneous speed & ETA calculation
     const startTime = Date.now();
     let lastSampleTime = startTime;
-    let lastSampleBytes = 0;
+    let lastSampleBytes = sessionStartBytes;
     let smoothedSpeed = 0;
 
     const recordProgress = (bytesJustSent: number): { speedText: string; etaText: string } => {
@@ -596,7 +722,7 @@ class GramJSClientService {
       } else if (smoothedSpeed === 0) {
         const elapsed = (now - startTime) / 1000;
         if (elapsed > 0.1) {
-          smoothedSpeed = uploadedBytesCount / elapsed;
+          smoothedSpeed = (uploadedBytesCount - sessionStartBytes) / elapsed;
         }
       }
       const speedText = formatUploadSpeed(smoothedSpeed);
@@ -642,6 +768,24 @@ class GramJSClientService {
           const blockLength = Math.min(BLOCK_SIZE, actualSize - blockStart);
           nextBlockStart += blockLength;
 
+          const blockPartsCount = Math.min(
+            Math.ceil(blockLength / CHUNK_SIZE),
+            totalParts - nextPartIndex
+          );
+          let allPartsAlreadyUploaded = priorCompleted.size > 0;
+          if (allPartsAlreadyUploaded) {
+            for (let p = 0; p < blockPartsCount; p++) {
+              if (!priorCompleted.has(nextPartIndex + p)) {
+                allPartsAlreadyUploaded = false;
+                break;
+              }
+            }
+          }
+          if (allPartsAlreadyUploaded) {
+            nextPartIndex += blockPartsCount;
+            continue;
+          }
+
           // Read 4 MB binary block from disk
           let blockBuffer: Buffer;
           try {
@@ -652,15 +796,18 @@ class GramJSClientService {
             );
           }
 
-          // Split into 512 KB MTProto parts
+          // Split into 512 KB MTProto parts using zero-copy subarray views
           for (
             let offset = 0;
             offset < blockBuffer.length && nextPartIndex < totalParts;
             offset += CHUNK_SIZE
           ) {
             const partLength = Math.min(CHUNK_SIZE, blockBuffer.length - offset);
-            const partBuffer = Buffer.from(blockBuffer.subarray(offset, offset + partLength));
             const partIndex = nextPartIndex++;
+            if (priorCompleted.has(partIndex)) {
+              continue;
+            }
+            const partBuffer = blockBuffer.subarray(offset, offset + partLength) as Buffer;
 
             if (md5) {
               md5.update(partBuffer);
@@ -742,21 +889,21 @@ class GramJSClientService {
                   bytes: rawChunk,
                 });
 
-            // 15-second per-chunk timeout prevents socket hanging indefinitely
-            const sendPromise = this.senderPool
-              ? this.senderPool.send(req)
-              : client.invoke(req);
-
-            let timeoutId: any;
-            try {
-              await Promise.race([
-                sendPromise,
-                new Promise((_, reject) => {
-                  timeoutId = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), 15000);
-                }),
-              ]);
-            } finally {
-              if (timeoutId) clearTimeout(timeoutId);
+            // 15-second per-chunk timeout prevents socket hanging indefinitely and evicts stalled senders
+            if (this.senderPool) {
+              await this.senderPool.sendWithTimeout(req, 15000);
+            } else {
+              let timeoutId: any;
+              try {
+                await Promise.race([
+                  client.invoke(req),
+                  new Promise((_, reject) => {
+                    timeoutId = setTimeout(() => reject(new Error('SOCKET_TIMEOUT')), 15000);
+                  }),
+                ]);
+              } finally {
+                if (timeoutId) clearTimeout(timeoutId);
+              }
             }
 
             uploaded = true;
@@ -791,6 +938,9 @@ class GramJSClientService {
         }
 
         completedPartsCount++;
+        if (resumeOptions?.onChunkUploaded) {
+          resumeOptions.onChunkUploaded(fileIdHex, i);
+        }
         const { speedText, etaText } = recordProgress(length);
 
         if (onProgress) {
@@ -838,8 +988,22 @@ class GramJSClientService {
     let sentResult: any = null;
     let finalPeerStr = typeof targetPeer === 'string' ? targetPeer : (this.currentSession?.channelId || 'me');
 
+    const invokeWithTimeout = async (req: any, timeoutMs = 30000) => {
+      let tid: any;
+      try {
+        return await Promise.race([
+          client.invoke(req),
+          new Promise((_, reject) => {
+            tid = setTimeout(() => reject(new Error('SendMedia timed out')), timeoutMs);
+          }),
+        ]);
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    };
+
     try {
-      sentResult = await client.invoke(
+      sentResult = await invokeWithTimeout(
         new Api.messages.SendMedia({
           peer: targetPeer,
           media,
@@ -851,7 +1015,7 @@ class GramJSClientService {
         console.warn('[GramJS] Streaming upload to channel failed, falling back to Saved Messages ("me"):', peerErr);
         targetPeer = 'me';
         finalPeerStr = 'me';
-        sentResult = await client.invoke(
+        sentResult = await invokeWithTimeout(
           new Api.messages.SendMedia({
             peer: 'me',
             media,
@@ -887,13 +1051,8 @@ class GramJSClientService {
       }
     }
 
-    // Final fallback — use timestamp so caller always has a non-zero ID
-    if (messageId <= 0) {
-      messageId = Date.now();
-    }
-
     return {
-      messageId,
+      messageId: messageId > 0 ? messageId : 0,
       channelId: finalPeerStr,
       bytesUploaded: actualSize,
       partsCount: totalParts,
@@ -990,7 +1149,7 @@ class GramJSClientService {
           const mimeType = doc.mimeType || 'application/octet-stream';
 
           files.push({
-            id: `file_tg_${msg.id}`,
+            id: `file_tg_${sourcePeer}_${msg.id}`,
             folderId: null,
             name: fileName,
             size,
@@ -1028,7 +1187,7 @@ class GramJSClientService {
           }
 
           files.push({
-            id: `file_tg_${msg.id}`,
+            id: `file_tg_${sourcePeer}_${msg.id}`,
             folderId: null,
             name: fileName,
             size: photoSize,
@@ -1047,19 +1206,85 @@ class GramJSClientService {
       }
     };
 
-    // Scan every CloudNest channel and Saved Messages
-    for (const target of channelsToScan) {
-      try {
-        const msgs = await client.getMessages(target.peer, { limit: 200 });
-        if (msgs && Array.isArray(msgs)) {
-          parseMessageList(msgs, target.peerStr, target.isSavedMessages);
+    // Scan every CloudNest channel and Saved Messages concurrently with incremental minId watermarks
+    let settingsDao: any = null;
+    try {
+      settingsDao = require('../db/dbClient').AppSettingsDao;
+    } catch {}
+
+    this.pendingSyncWatermarks = {};
+
+    await Promise.all(
+      channelsToScan.map(async (target) => {
+        try {
+          const watermarkKey = `last_sync_msg_id_${target.peerStr}`;
+          let minId = 0;
+          if (settingsDao) {
+            const saved = await settingsDao.get(watermarkKey);
+            if (saved) {
+              const parsed = parseInt(saved, 10);
+              if (!isNaN(parsed) && parsed > 0) minId = parsed;
+            }
+          }
+
+          let maxSeenId = minId;
+          let offsetId = 0;
+          let reachedEnd = false;
+          const MAX_PAGES = 20;
+
+          for (let page = 0; page < MAX_PAGES; page++) {
+            const opts: any = { limit: 200 };
+            if (minId > 0) opts.minId = minId;
+            if (offsetId > 0) opts.offsetId = offsetId;
+
+            const msgs = await client.getMessages(target.peer, opts);
+            if (!msgs || !Array.isArray(msgs) || msgs.length === 0) {
+              reachedEnd = true;
+              break;
+            }
+
+            for (const m of msgs) {
+              if (m && typeof m.id === 'number' && m.id > maxSeenId) {
+                maxSeenId = m.id;
+              }
+            }
+
+            parseMessageList(msgs, target.peerStr, target.isSavedMessages);
+
+            if (msgs.length < 200) {
+              reachedEnd = true;
+              break;
+            }
+            const lastMsg = msgs[msgs.length - 1];
+            if (!lastMsg || typeof lastMsg.id !== 'number' || lastMsg.id === offsetId) {
+              reachedEnd = true;
+              break;
+            }
+            offsetId = lastMsg.id;
+          }
+
+          if (maxSeenId > minId && (minId > 0 || reachedEnd)) {
+            this.pendingSyncWatermarks[watermarkKey] = maxSeenId;
+          }
+        } catch (err) {
+          console.warn(`[GramJS] getMessages from ${target.peerStr} error:`, err);
         }
-      } catch (err) {
-        console.warn(`[GramJS] getMessages from ${target.peerStr} error:`, err);
-      }
-    }
+      })
+    );
 
     return files;
+  }
+
+  async commitSyncWatermarks(): Promise<void> {
+    const entries = Object.entries(this.pendingSyncWatermarks);
+    if (entries.length === 0) return;
+    this.pendingSyncWatermarks = {};
+    try {
+      const settingsDao = require('../db/dbClient').AppSettingsDao;
+      for (const [key, value] of entries) {
+        await settingsDao.set(key, String(value));
+      }
+    } catch {}
   }
 
   async downloadFile(
@@ -1125,23 +1350,193 @@ class GramJSClientService {
     await FileSystem.deleteAsync(localPath, { idempotent: true });
 
     let downloadedSize = 0;
-    const totalSize = msg.document?.size ? Number(msg.document.size) : 0;
+    let totalSize = msg.document?.size ? Number(msg.document.size) : 0;
+    if (totalSize === 0 && Array.isArray((msg.photo as any)?.sizes)) {
+      const sizes = (msg.photo as any).sizes;
+      const largest = sizes[sizes.length - 1];
+      totalSize = Number(largest?.size || (largest?.bytes ? largest.bytes.length : 0)) || 0;
+    }
+    const WRITE_FLUSH_BYTES = 4 * 1024 * 1024; // 4 MB buffered flush
 
-    for await (const chunk of client.iterDownload({ file: msg, requestSize: 512 * 1024 })) {
-      const chunkBuf = Buffer.from(chunk as any);
-      downloadedSize += chunkBuf.length;
-      
-      await FileSystem.writeAsStringAsync(localPath, chunkBuf.toString('base64'), {
+    const flushChunks = async (chunks: Buffer[]) => {
+      if (chunks.length === 0) return;
+      const combined = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
+      await FileSystem.writeAsStringAsync(localPath, combined.toString('base64'), {
         encoding: FileSystem.EncodingType.Base64,
         append: true,
       });
+    };
 
-      if (onProgress && totalSize > 0) {
-        onProgress(Math.min(1, downloadedSize / totalSize));
+    let usedParallelDownload = false;
+    const doc = msg.document;
+    if (
+      doc &&
+      totalSize > 1024 * 1024 &&
+      doc.id &&
+      doc.accessHash &&
+      doc.fileReference
+    ) {
+      try {
+        if (this.senderPool) {
+          await this.senderPool.ensureReady().catch(() => {});
+        }
+        const PART_SIZE = 512 * 1024; // 512 KB (4096-aligned)
+        const totalParts = Math.ceil(totalSize / PART_SIZE);
+        const CONCURRENCY = Math.min(4, totalParts);
+        const location = new Api.InputDocumentFileLocation({
+          id: doc.id,
+          accessHash: doc.accessHash,
+          fileReference: doc.fileReference,
+          thumbSize: '',
+        });
+
+        const completedBuffers = new Map<number, Buffer>();
+        let nextPartToRequest = 0;
+        let nextPartToWrite = 0;
+        let pendingFlush: Buffer[] = [];
+        let pendingFlushBytes = 0;
+        let writeChain: Promise<void> = Promise.resolve();
+        let wroteAnyToDisk = false;
+        let downloadAborted = false;
+
+        const enqueueFlush = () => {
+          while (!downloadAborted && completedBuffers.has(nextPartToWrite)) {
+            const buf = completedBuffers.get(nextPartToWrite)!;
+            completedBuffers.delete(nextPartToWrite);
+            nextPartToWrite++;
+            pendingFlush.push(buf);
+            pendingFlushBytes += buf.length;
+            if (pendingFlushBytes >= WRITE_FLUSH_BYTES) {
+              const batch = pendingFlush;
+              pendingFlush = [];
+              pendingFlushBytes = 0;
+              wroteAnyToDisk = true;
+              writeChain = writeChain.then(() => (downloadAborted ? undefined : flushChunks(batch)));
+            }
+          }
+        };
+
+        const downloadWorker = async () => {
+          while (!downloadAborted) {
+            const partIdx = nextPartToRequest++;
+            if (partIdx >= totalParts) break;
+            const offset = partIdx * PART_SIZE;
+            const req = new Api.upload.GetFile({
+              location,
+              offset: BigInt(offset) as any,
+              limit: PART_SIZE,
+              precise: true,
+            });
+            const res: any = this.senderPool
+              ? await this.senderPool.sendWithTimeout(req, 15000)
+              : await client.invoke(req);
+
+            if (downloadAborted) break;
+            if (!res || !res.bytes || res.className === 'upload.FileCdnRedirect') {
+              downloadAborted = true;
+              throw new Error('CDN_OR_EMPTY_FALLBACK');
+            }
+
+            const chunkBuf = Buffer.from(res.bytes);
+            completedBuffers.set(partIdx, chunkBuf);
+            downloadedSize += chunkBuf.length;
+            enqueueFlush();
+
+            if (onProgress && totalSize > 0) {
+              onProgress(Math.min(1, downloadedSize / totalSize));
+            }
+          }
+        };
+
+        try {
+          await Promise.all(Array.from({ length: CONCURRENCY }, () => downloadWorker()));
+          enqueueFlush();
+          if (pendingFlush.length > 0) {
+            const finalBatch = pendingFlush;
+            pendingFlush = [];
+            writeChain = writeChain.then(() => flushChunks(finalBatch));
+          }
+          await writeChain;
+          usedParallelDownload = true;
+        } catch (parallelErr) {
+          downloadAborted = true;
+          await writeChain.catch(() => {});
+          if (wroteAnyToDisk) {
+            await FileSystem.deleteAsync(localPath, { idempotent: true });
+          }
+          downloadedSize = 0;
+          throw parallelErr;
+        }
+      } catch (err) {
+        console.warn('[GramJS] Parallel download fallback to iterDownload:', (err as any)?.message || err);
       }
     }
 
+    if (!usedParallelDownload) {
+      let pendingFlush: Buffer[] = [];
+      let pendingFlushBytes = 0;
+
+      for await (const chunk of client.iterDownload({ file: msg, requestSize: 512 * 1024 })) {
+        const chunkBuf = Buffer.from(chunk as any);
+        downloadedSize += chunkBuf.length;
+        pendingFlush.push(chunkBuf);
+        pendingFlushBytes += chunkBuf.length;
+
+        if (pendingFlushBytes >= WRITE_FLUSH_BYTES) {
+          const batch = pendingFlush;
+          pendingFlush = [];
+          pendingFlushBytes = 0;
+          await flushChunks(batch);
+        }
+
+        if (onProgress && totalSize > 0) {
+          onProgress(Math.min(1, downloadedSize / totalSize));
+        }
+      }
+
+      if (pendingFlush.length > 0) {
+        await flushChunks(pendingFlush);
+      }
+    }
+
+    // Trigger LRU cache sweep asynchronously to enforce the configured cache cap
+    try {
+      const { CacheManager } = require('../storage/cacheManager');
+      CacheManager.purgeLruCache().catch(() => {});
+    } catch {}
+
     return localPath;
+  }
+
+  async downloadThumbnail(
+    channelId?: string | null,
+    messageId?: number | null
+  ): Promise<string | null> {
+    if (!messageId || messageId <= 0) return null;
+    const thumbPath = `${FileSystem.cacheDirectory}thumb_${messageId}.jpg`;
+    try {
+      const info = await FileSystem.getInfoAsync(thumbPath);
+      if (info.exists) return thumbPath;
+
+      const client = await this.ensureConnected();
+      const targetPeer = await this.resolveTargetPeer(channelId || this.currentSession?.channelId).catch(() => 'me');
+      const msgs = await client.getMessages(targetPeer, { ids: [messageId] });
+      const msg = msgs?.[0];
+      if (!msg) return null;
+
+      const thumbData = await client.downloadMedia(msg, { thumb: 0 });
+      if (!thumbData || typeof thumbData === 'string') return null;
+
+      const buf = Buffer.from(thumbData as any);
+      if (buf.length === 0) return null;
+
+      await FileSystem.writeAsStringAsync(thumbPath, buf.toString('base64'), {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      return thumbPath;
+    } catch {
+      return null;
+    }
   }
 
 
@@ -1165,6 +1560,10 @@ class GramJSClientService {
     await SecureStorageService.clearGramjsSession();
     await SecureStorageService.clearTelegramSession();
     await SecureStorageService.clearMasterKey();
+    try {
+      const { clearAllVaultData } = require('../db/dbClient');
+      await clearAllVaultData();
+    } catch {}
   }
 
   async deleteMessage(channelId?: string | null, messageId?: number | null): Promise<boolean> {

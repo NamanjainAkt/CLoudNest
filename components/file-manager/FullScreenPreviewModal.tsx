@@ -384,8 +384,8 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
       ['txt', 'md', 'json', 'js', 'ts', 'jsx', 'tsx', 'log', 'csv', 'xml', 'html', 'css', 'py', 'sql', 'sh', 'yaml', 'yml'].includes(ext)
     : false;
 
-  const triggerCloudDownload = async () => {
-    if (!file || !file.telegramMessageId) return;
+  const triggerCloudDownload = async (): Promise<string | null> => {
+    if (!file || !file.telegramMessageId) return null;
     setIsDownloadingFromCloud(true);
     setDownloadError(null);
     setDownloadProgress(0);
@@ -399,18 +399,22 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
         }
       );
       setCurrentLocalPath(downloadedPath);
-      file.localCachePath = downloadedPath;
       setIsDownloadingFromCloud(false);
       await FileDao.updateLocalCachePath(file.id, downloadedPath);
+      return downloadedPath;
     } catch (err: any) {
       console.warn('[FullScreenPreviewModal] Cloud download error:', err);
       setDownloadError(err?.message || 'Could not fetch file from Telegram Cloud');
       setIsDownloadingFromCloud(false);
+      return null;
     }
   };
 
   useEffect(() => {
     let isMounted = true;
+    setCurrentLocalPath(file?.localCachePath || null);
+    setDownloadError(null);
+
     async function checkLocalFile() {
       if (!visible || !file) return;
 
@@ -495,7 +499,10 @@ export const FullScreenPreviewModal: React.FC<FullScreenPreviewModalProps> = ({
 
   const handleDownload = async () => {
     try {
-      const activePath = currentLocalPath || file.localCachePath;
+      let activePath = currentLocalPath || file.localCachePath || null;
+      if (!activePath && file.telegramMessageId) {
+        activePath = await triggerCloudDownload();
+      }
       const isMedia = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'mp4', 'mov', 'mkv', 'webm', '3gp'].includes(ext);
 
       if (isMedia && activePath) {
