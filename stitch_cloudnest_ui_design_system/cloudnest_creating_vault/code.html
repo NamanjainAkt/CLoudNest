@@ -6,12 +6,12 @@
       min-height: max(884px, 100dvh);
     }
   </style>
-  </head><body class="bg-surface text-on-surface font-body-md text-body-md antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-gutter flex items-center justify-between"><button aria-label="Go back" class="w-11 h-11 -ml-space-xs flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface active:bg-surface-container-high transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface text-center truncate max-w-[200px]">Vault Seed Phrase</h1><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full min-h-screen bg-surface px-margin pt-14 pb-safe"><div class="flex flex-col w-full min-w-0 pb-margin-lg text-on-surface select-none">
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-gutter flex items-center justify-between"><button aria-label="Go back" class="w-11 h-11 -ml-space-xs flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface active:bg-surface-container-high transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface text-center truncate max-w-[200px]">Creating Vault</h1><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full min-h-screen bg-surface px-margin pt-14 pb-safe"><div class="flex flex-col w-full min-w-0 pb-margin-lg text-on-surface select-none">
 <!-- Ambient Atmospheric Backing Glow -->
 <div class="relative w-full flex flex-col items-center justify-center pt-space-xl pb-space-lg overflow-hidden">
 <div class="absolute -top-12 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
 <div class="absolute w-48 h-48 bg-secondary-container/15 rounded-full blur-2xl pointer-events-none"></div>
-<!-- Concentric Orbital Cryptographic Key Visualizer -->
+<!-- Concentric Orbital Vault Sync Visualizer -->
 <div class="relative w-52 h-52 flex items-center justify-center">
 <!-- Outer Orbit Ring -->
 <svg class="absolute inset-0 w-full h-full animate-[spin_24s_linear_infinite]" fill="none" viewbox="0 0 208 208">
@@ -43,7 +43,7 @@
 <h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Creating your private vault…</h2>
 <div class="mt-space-xs flex items-center justify-center gap-space-xs text-on-surface-variant font-mono-sm text-mono-sm">
 <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-<span id="entropy-bits">AES-256-GCM · PBKDF2-HMAC-SHA512</span>
+<span id="protocol-badge">Telegram MTProto · SQLite VFS</span>
 </div>
 </div>
 </div>
@@ -63,7 +63,7 @@
 </div>
 </div>
 </div>
-<!-- Cryptographic Staged Milestones Checklist -->
+<!-- Staged Milestones Checklist -->
 <div class="w-full px-margin-md mt-space-md space-y-2">
 <!-- Step 1: Complete -->
 <div class="flex items-center gap-space-md px-space-md py-space-sm rounded-DEFAULT bg-surface-container-low transition-all">
@@ -71,7 +71,7 @@
 <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
 </div>
 <div class="flex flex-col min-w-0 flex-1">
-<span class="font-label-md text-label-md text-on-surface">Generating 256-bit master key</span>
+<span class="font-label-md text-label-md text-on-surface">Connecting to Telegram MTProto</span>
 <span class="font-mono-sm text-mono-sm text-on-surface-variant truncate">0x9F4C…82EA · 600,000 rounds</span>
 </div>
 <span class="font-mono-sm text-mono-sm text-primary font-medium">Done</span>
@@ -82,8 +82,8 @@
 <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
 </div>
 <div class="flex flex-col min-w-0 flex-1">
-<span class="font-label-md text-label-md text-on-surface">Initializing zero-knowledge container</span>
-<span class="font-mono-sm text-mono-sm text-on-surface-variant truncate">Salt derived · Ephemeral nonce bound</span>
+<span class="font-label-md text-label-md text-on-surface">Initializing local SQLite container</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant truncate">Local SQLite database ready</span>
 </div>
 <span class="font-mono-sm text-mono-sm text-primary font-medium">Done</span>
 </div>
@@ -94,7 +94,7 @@
 </div>
 <div class="flex flex-col min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
-<span class="font-label-md text-label-md text-on-surface font-medium">Allocating encrypted telegram chunks</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Allocating Telegram storage chunks</span>
 <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
 </div>
 <span class="font-mono-sm text-mono-sm text-secondary truncate">Distributing payload across 4 shards…</span>
@@ -108,21 +108,21 @@
 </div>
 <div class="flex flex-col min-w-0 flex-1">
 <span class="font-label-md text-label-md text-on-surface-variant">Finalizing biometrics &amp; PIN unlock</span>
-<span class="font-mono-sm text-mono-sm text-outline truncate">Secure enclave hardware registration</span>
+<span class="font-mono-sm text-mono-sm text-outline truncate">Private channel initialized</span>
 </div>
 <span class="font-mono-sm text-mono-sm text-outline">Queued</span>
 </div>
 </div>
-<!-- Reassurance & Zero-Knowledge Security Badge Callout -->
+<!-- Reassurance & Private Storage Badge Callout -->
 <div class="w-full px-margin-md mt-space-lg">
 <div class="p-space-md rounded-DEFAULT bg-surface-container-lowest flex items-start gap-space-md">
 <div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 text-primary mt-0.5">
 <span class="material-symbols-outlined text-[18px]">verified_user</span>
 </div>
 <div class="flex flex-col gap-0.5">
-<span class="font-label-md text-label-md text-on-surface font-medium">Hardware-Level Cryptography</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Private Telegram Storage</span>
 <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-          Your encryption key is generated locally on this device. Telegram and CloudNest servers cannot decrypt your data.
+          Your files are stored in your own private Telegram channel. CloudNest runs no backend storage servers.
         </p>
 </div>
 </div>
@@ -130,7 +130,7 @@
 <!-- Completion & Transition Action Bar -->
 <div class="w-full px-margin-md mt-space-xl flex flex-col items-center">
 <button class="w-full py-3.5 px-gutter rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 shadow-lg hover:opacity-95 active:scale-[0.98] transition-all" id="navigate-btn">
-<span id="btn-text">Building Secure Enclave…</span>
+<span id="btn-text">Building Private Vault…</span>
 <span class="material-symbols-outlined text-[18px] animate-[spin_2s_linear_infinite]" id="btn-icon">hourglass_empty</span>
 </button>
 <div class="mt-space-md flex items-center gap-1.5 text-on-surface-variant font-mono-sm text-mono-sm">

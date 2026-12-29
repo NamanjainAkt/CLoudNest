@@ -2,7 +2,7 @@
 
 > **Project:** CloudNest (v1.0)  
 > **Platform:** React Native (Expo Dev Client) • Cross-Platform (iOS & Android)  
-> **Core Engine:** Telegram MTProto • SQLite • Expo FileSystem • AES-256-GCM  
+> **Core Engine:** Telegram MTProto • SQLite • Expo FileSystem • Expo SecureStore  
 > **Design Paradigm:** Dual-Mode Precision (Obsidian Dark / Institutional Light) via Stitch Design System  
 > **Document Role:** Primary architectural, design token, and implementation guideline for all AI agents and engineers.
 
@@ -13,10 +13,10 @@
 CloudNest is a **serverless, offline-first personal cloud storage application** that delivers an Apple Files / Google Drive experience without running custom backend servers or incurring recurring cloud storage fees.
 
 ### Core Architecture
-- **Storage Engine:** Telegram MTProto API. Encrypted file blobs are sharded and stored within the user's private, dedicated Telegram storage channel. The user never interacts with the Telegram client UI; Telegram acts strictly as the invisible, high-capacity object storage network.
+- **Storage Engine:** Telegram MTProto API. File blobs are sharded and stored as-is within the user's private, dedicated Telegram storage channel. The user never interacts with the Telegram client UI; Telegram acts strictly as the invisible, high-capacity object storage network.
 - **Local Virtual File System (VFS):** Powered by **Expo SQLite** for lightning-fast sub-50ms directory tree traversal, nested folder resolution, file tagging, search indexing, and metadata management.
 - **Offline Cache:** Powered by **Expo FileSystem** and an in-memory LRU cache with automatic cache eviction and background sync.
-- **Zero-Knowledge Cryptography:** Client-side AES-256-GCM authenticated encryption. Keys are derived via PBKDF2-HMAC-SHA512 and stored exclusively in **Expo SecureStore** (iOS Keychain / Android Keystore). Telegram servers only ever receive encrypted ciphertext blobs.
+- **Session & App Security:** Telegram session tokens and app preferences are stored in **Expo SecureStore** (iOS Keychain / Android Keystore); an optional biometric app lock gates launch and resume.
 
 ---
 
@@ -29,8 +29,8 @@ Every task in the CloudNest lifecycle is assigned to specialized agents with str
 | `@[mobile-developer]` | **Primary Lead:** React Native & Expo UI, Navigation, Component architecture, Haptics, Gestures, Native bridges | `clean-code`, `mobile-design` | No `ScrollView` for lists; no unmemoized list items; no non-native animated styles |
 | `@[project-planner]` | Architectural breakdown, task sequencing, milestone gatekeeping, verification checklists | `plan-writing`, `brainstorming` | No code writing during planning phase; ensure measurable verify criteria |
 | `@[database-architect]` | Expo SQLite schema design, index optimization, VFS path lookups, transaction safety | `database-design`, `clean-code` | No blocking queries on JS thread; use prepared statements & transactions |
-| `@[security-auditor]` | AES-256-GCM encryption pipeline, PBKDF2 key derivation, SecureStore session storage, MTProto handshake safety | `vulnerability-scanner`, `clean-code` | No plaintext credentials in `AsyncStorage`; no logging of keys or phone numbers |
-| `@[test-engineer]` | Unit tests for crypto/VFS, mock MTProto client tests, E2E flows | `testing-patterns`, `tdd-workflow` | Do not mark tests passing without execution |
+| `@[security-auditor]` | SecureStore session storage, biometric app lock, MTProto handshake safety, privacy copy review | `vulnerability-scanner`, `clean-code` | No credentials in `AsyncStorage`; no logging of session tokens or phone numbers |
+| `@[test-engineer]` | Unit tests for storage, VFS, and MTProto helpers, mock MTProto client tests, E2E flows | `testing-patterns`, `tdd-workflow` | Do not mark tests passing without execution |
 
 ---
 
@@ -78,7 +78,7 @@ export const ColorTokens = {
     onPrimaryFixed: '#001a42',
     onPrimaryFixedVariant: '#004395',
     
-    // Secondaries & Enclave Nodes
+    // Secondaries & Sync States
     secondary: '#adc6ff',
     onSecondary: '#002e69',
     secondaryContainer: '#4b8eff',
@@ -88,7 +88,7 @@ export const ColorTokens = {
     onSecondaryFixed: '#001a41',
     onSecondaryFixedVariant: '#004493',
     
-    // Tertiaries (Warm Amber / Cryptographic Key Indicator)
+    // Tertiaries (Warm Amber / Attention Indicator)
     tertiary: '#ffb786',
     onTertiary: '#502400',
     tertiaryContainer: '#df7412',
@@ -191,7 +191,7 @@ Font families: **Inter** (Display, Headlines, Body, Labels) and **JetBrains Mono
 | `body-sm` | Inter | 12px | 16px | 0em | 400 | Fine print, metadata summaries |
 | `label-md` | Inter | 13px | 16px | -0.005em | 500 | Button labels, filter pill active labels |
 | `label-sm` | Inter | 11px | 14px | +0.01em | 500 | Badges, category indicators, uppercase tags |
-| `mono-sm` | JetBrains Mono | 11px | 14px | 0em | 400 | Key hashes, chunk IDs, byte counters, speed indicators |
+| `mono-sm` | JetBrains Mono | 11px | 14px | 0em | 400 | File IDs, chunk IDs, byte counters, speed indicators |
 
 ### 3.3 Radii & Elevation Hierarchy
 - **Capsule / Pill (`rounded-full` / `9999px`):** Buttons, interactive filter pills, search input bar, FAB, telemetry badges.
@@ -210,42 +210,42 @@ Every screen has a 1-to-1 counterpart in `stitch_cloudnest_ui_design_system/`. A
 - **Onboarding Carousel (3 Slides):**
   1. *Unlimited Personal Cloud:* Concentric quantum storage rings SVG, RAW 0-EXP & P2P NODE badges.
   2. *Offline First Architecture:* Synchronized local cache nodes with offline file blocks, 100% available indicator.
-  3. *Encrypted by Default:* AES-GCM 256 vault shield & Zero-Knowledge verified cryptographic mesh.
+  3. *Private by Default:* Vault shield & Telegram private storage channel mesh.
 - **Controls:** Top bar with `CloudNest v2.4` pill and `Skip` button; bottom carousel indicator dots and pill `Get Started` button.
 
 ### Screen 2: Sign In with Telegram (`cloudnest_sign_in_with_telegram`)
 - **Header:** Back button, "Sign In" title, person avatar pill.
 - **Center Stage:** Cloud shield & Telegram telemetry node emblem with glowing cyan satellite lock.
 - **Phone Input:** Country flag + code selector (`🇺🇸 +1`), hairline divider, large formatted phone input (`555 019 2834`), live validation status glyph (`phonelink_ring`).
-- **Cards:** Protocol assurance banner ("We will send a one-time login code to your Telegram app"), Zero-Knowledge client guarantee card explaining local AES-256 chunking.
+- **Cards:** Protocol assurance banner ("We will send a one-time login code to your Telegram app"), private-storage card explaining local SQLite metadata plus chunked Telegram storage.
 - **CTA:** Full pill `Continue` button with arrow icon.
 
 ### Screen 3: OTP Verification (`cloudnest_otp_verification`)
-- **Header:** "Zero-Knowledge Handshake" lock pill, "Enter Verification Code" headline, target phone number with "Edit" trigger.
+- **Header:** "Secure Session" lock pill, "Enter Verification Code" headline, target phone number with "Edit" trigger.
 - **OTP Input:** 6 discrete rounded slots with dark container fill, active slot featuring a blinking cyan cursor bar (`animate-pulse`).
 - **Telemetry:** "Listening for session grant on Telegram desktop..." status.
 - **Actions:** Resend countdown timer pill (`0:42`), SMS fallback button, tactile numeric keypad simulator.
 - **CTA:** `Verify & Unlock Vault` primary pill button.
 
 ### Screen 4: Creating Vault (`cloudnest_creating_vault`)
-- **Visual:** Concentric orbital cryptographic key visualizer SVG with outer/middle/inner spinning particle rings.
-- **Entropy Telemetry:** `AES-256-GCM · PBKDF2-HMAC-SHA512` status pill.
+- **Visual:** Concentric orbital vault sync visualizer SVG with outer/middle/inner spinning particle rings.
+- **Telemetry:** `Telegram MTProto · SQLite VFS` status pill.
 - **Progress Track:** 4-phase segmented bar (`75%` progress).
 - **Checklist:**
-  - *Step 1:* Generating 256-bit master key (Done - checkmark).
-  - *Step 2:* Initializing zero-knowledge container (Done - checkmark).
-  - *Step 3:* Allocating encrypted telegram chunks (Active - spinning sync glyph).
+  - *Step 1:* Connecting to Telegram MTProto (Done - checkmark).
+  - *Step 2:* Initializing local SQLite container (Done - checkmark).
+  - *Step 3:* Allocating Telegram storage chunks (Active - spinning sync glyph).
   - *Step 4:* Finalizing local SQLite database & folder structure.
 
 ### Screen 5: Home Dashboard (`cloudnest_home_dashboard`)
-- **Header:** Brand mark, "CloudNest" title + verified shield, `TG-ENCLAVE` pulsing green badge, user profile button.
-- **Greeting:** "Good evening, Alex" + "Vault synced via Telegram E2EE • 42 ms ping" status.
+- **Header:** Brand mark, "CloudNest" title + verified shield, `TG-CLOUD` pulsing green badge, user profile button.
+- **Greeting:** "Good evening, Alex" + "Vault synced via Telegram • 42 ms ping" status.
 - **Hero Storage Telemetry Card:**
   - "23.4 GB of unlimited Telegram Cloud" headline in `display` 34px typography.
   - 3-segment progress meter bar: Media (63% - Primary), Docs (26% - Secondary), Archives (11% - Tertiary).
   - "Manage Storage" arrow link.
 - **Quick Access Categories Carousel:** Horizontal scrollable pills: Documents (84), Media & Photos (412), Code & Archives (29), Audio Notes (18).
-- **Recent Files Carousel:** Horizontal cards showing file type icons, E2EE lock pill, file size, relative sync time ("Synced 12m ago").
+- **Recent Files Carousel:** Horizontal cards showing file type icons, sync status pill, file size, relative sync time ("Synced 12m ago").
 - **Folders Grid:** 2-column bento grid for folders: Personal Vault, Design Projects, Legal & Tax, Saved Media (with item count & GB used).
 - **Persistent FAB:** Bottom-right floating action button (`#4d8eff` glow) with micro-interaction rotation.
 - **Bottom Navigation Bar:** 4 tabs: `Home`, `Search`, `Uploads` (with active upload badge `2`), `Settings`.
@@ -253,9 +253,9 @@ Every screen has a 1-to-1 counterpart in `stitch_cloudnest_ui_design_system/`. A
 ### Screen 6: Folder Browser / Hierarchy Navigator (`cloudnest_folder_browser`)
 - **Subheader:** Back button, folder title ("Personal Vault"), search button, view toggle (Grid / List), filter tune button.
 - **Breadcrumb Path Bar:** `Vault > Personal > Confidential` with interactive navigation.
-- **Telemetry Strip:** "142 files • 8.4 GB", "Fully encrypted with AES-256-GCM • Synced to Telegram Chunks".
-- **Filter Pills:** Segmented pills: All (142), Documents (48), Images (64), Encrypted (30).
-- **High-Density File List:** File icon with locked badge, title, metadata ("2.4 MB • Modified Today • Telegram Chunk #184"), client-side verified shield, more options button.
+- **Telemetry Strip:** "142 files • 8.4 GB", "Private Telegram Storage • Synced to Telegram Chunks".
+- **Filter Pills:** Segmented pills: All (142), Documents (48), Images (64), Favorites (30).
+- **High-Density File List:** File icon with sync badge, title, metadata ("2.4 MB • Modified Today • Telegram Chunk #184"), verified shield, more options button.
 
 ### Screen 7: Upload Bottom Sheet (`cloudnest_upload_bottom_sheet`)
 - **Backdrop:** Translucent dark backdrop mask (`rgba(13, 14, 21, 0.8)`).
@@ -265,10 +265,10 @@ Every screen has a 1-to-1 counterpart in `stitch_cloudnest_ui_design_system/`. A
   - `Camera` (Instant photo/document capture)
   - `Photo Library` (Media gallery picker)
   - `New Folder` (Virtual folder creator modal)
-- **Security Footer:** "Zero-Knowledge Encryption Active — All files encrypted with AES-256 before transmission".
+- **Storage Footer:** "Private Telegram Storage — Files upload directly to your own Telegram channel".
 
 ### Screen 8: Uploads Queue & Activity (`cloudnest_uploads_queue`)
-- **Header:** "CloudNest Uploads Queue", upload speed (`4.2 MB/s • Encrypting`), "Pause All" button.
+- **Header:** "CloudNest Uploads Queue", upload speed (`4.2 MB/s • Uploading`), "Pause All" button.
 - **Filter Pills:** All (6), Active (2), Completed (3), Failed (1).
 - **Queue Cards:**
   - File icon, file title, transfer progress ("342 MB of 1.2 GB • 68% • 14s remaining").
@@ -279,23 +279,23 @@ Every screen has a 1-to-1 counterpart in `stitch_cloudnest_ui_design_system/`. A
 
 ### Screen 9: File Details & Inspector (`cloudnest_file_details`)
 - **Top Actions:** Path pill (`vault://personal/confidential`), Favorite star toggle, more options.
-- **Document Preview Container:** Simulated document preview with "AES-256-GCM In-Memory" badge, confidential status pill, watermarked preview card, and floating bottom page controller (Page 1 of 4, Zoom In/Out).
-- **File Metadata Bento:** Size (14.2 MB), Type (PDF), Modified date, Telegram Message ID, Chunk Hash.
-- **Cryptographic Action Bar:** Action pills for `Download / Decrypt`, `Move`, `Rename`, `Delete`.
+- **Document Preview Container:** Simulated document preview with "In-App Preview" badge, confidential status pill, watermarked preview card, and floating bottom page controller (Page 1 of 4, Zoom In/Out).
+- **File Metadata Bento:** Size (14.2 MB), Type (PDF), Modified date, Telegram Message ID, Chunk Reference.
+- **Action Bar:** Action pills for `Download`, `Move`, `Rename`, `Delete`.
 
 ### Screen 10: Search & Smart Filter (`cloudnest_search`)
 - **Search Hero:** Pill input with magnifying glass, clear button, filter drawer toggle.
-- **Telemetry Badge:** "Zero-Knowledge Index • Local in-memory RAM".
+- **Telemetry Badge:** "Local Search Index • In-memory RAM".
 - **Horizontal Filter Chips:** All, Documents, Images, Archives, Media, By Date, Tags.
 - **Recent Searches:** Dismissable chip history ("passport scan", "quarterly_budget.xlsx").
 - **Live Search Results:** Real-time SQLite full-text search matches highlighted.
 
-### Screen 11: Settings & Enclave (`cloudnest_settings`)
-- **Header:** "Settings", "v2.4-e2ee" pill, "ENCLAVE SECURE" pulsing indicator.
-- **Telegram Identity Section:** User profile avatar, name ("Alex Chen"), handle ("@alex_cryptodev"), phone number, connection status ("Connected via MTProto"), hardware session enclave ("Frankfurt DC4 • Key Hash: 0x9F4C..."), Sign Out button.
+### Screen 11: Settings (`cloudnest_settings`)
+- **Header:** "Settings", "v2.4" pill, "SECURE" pulsing indicator.
+- **Telegram Identity Section:** User profile avatar, name ("Alex Chen"), handle ("@alex_chen"), phone number, connection status ("Connected via MTProto"), connection node ("Frankfurt DC4 • Connected"), Sign Out button.
 - **Storage & Network Section:** Telegram Cloud Quota meter, Cache Size manager with "Clear Offline Cache" trigger.
-- **Security & Privacy Section:** App PIN Lock toggle, Biometrics (Face ID / Fingerprint) toggle, Master Key Export / Backup Seed Phrase.
-- **About Section:** Build version, Open Source licenses, E2EE whitepaper link.
+- **Security & Privacy Section:** App PIN Lock toggle, Biometrics (Face ID / Fingerprint) toggle.
+- **About Section:** Build version, Open Source licenses, privacy policy link.
 
 ### Screen 12: Trash & Retention (`cloudnest_trash`)
 - **Header:** "Empty Trash" destructive action button.
@@ -329,14 +329,14 @@ teleStore/
 │   ├── file/
 │   │   └── [fileId].tsx           # Screen 9: File Details & Preview
 │   ├── trash.tsx                  # Screen 12: Trash Screen
-│   └── _layout.tsx                # Root Theme & Security Enclave Provider
+│   └── _layout.tsx                # Root Theme & Biometric Lock Provider
 ├── components/                    # Reusable Stitch-Compliant UI Components
 │   ├── common/
 │   │   ├── BrandMark.tsx          # SVG Brand Icon
 │   │   ├── Button.tsx             # Pill Buttons (Primary, Outline, Ghost)
 │   │   ├── FilterChip.tsx         # Filter & Category Pills
 │   │   ├── ProgressBar.tsx        # Segmented & Glowing Progress Bars
-│   │   ├── TelemetryBadge.tsx     # E2EE, Enclave & Speed Badges
+│   │   ├── TelemetryBadge.tsx     # Sync, Status & Speed Badges
 │   │   └── TopHeader.tsx          # Consistent Blur App Header
 │   ├── dashboard/
 │   │   ├── StorageMeterCard.tsx   # Hero Storage Bento Card
@@ -362,9 +362,9 @@ teleStore/
 │   │   ├── filesDao.ts            # File CRUD Operations
 │   │   └── foldersDao.ts          # Folder CRUD Operations
 │   ├── crypto/
-│   │   ├── cipher.ts              # AES-256-GCM Encrypt/Decrypt
-│   │   ├── keyDerivation.ts       # PBKDF2 Master Key Setup
-│   │   └── secureStore.ts         # Secure Key Storage (Keychain/Keystore)
+│   │   ├── biometrics.ts          # Biometric App Lock Helper
+│   │   ├── keyDerivation.ts       # Legacy unused helper
+│   │   └── secureStore.ts         # SecureStore Session Storage (Keychain/Keystore)
 │   ├── telegram/
 │   │   ├── mtprotoClient.ts       # Telegram API Client Wrapper
 │   │   ├── authService.ts         # Phone OTP & Session Management
@@ -408,9 +408,6 @@ CREATE TABLE IF NOT EXISTS files (
     extension TEXT NOT NULL,
     telegram_message_id INTEGER,
     telegram_channel_id TEXT NOT NULL,
-    is_encrypted INTEGER DEFAULT 1,
-    encryption_iv TEXT NOT NULL,
-    sha256_hash TEXT NOT NULL,
     local_cache_path TEXT,
     is_favorite INTEGER DEFAULT 0,
     is_deleted INTEGER DEFAULT 0,
@@ -428,7 +425,7 @@ CREATE TABLE IF NOT EXISTS upload_queue (
     file_name TEXT NOT NULL,
     file_size INTEGER NOT NULL,
     mime_type TEXT NOT NULL,
-    status TEXT NOT NULL, -- 'pending' | 'encrypting' | 'uploading' | 'completed' | 'failed' | 'paused'
+    status TEXT NOT NULL, -- 'pending' | 'uploading' | 'completed' | 'failed' | 'paused'
     progress REAL DEFAULT 0.0,
     current_chunk INTEGER DEFAULT 0,
     total_chunks INTEGER DEFAULT 1,
@@ -454,25 +451,16 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
 
 ---
 
-## 7. Cryptographic & File Pipeline Specifications
+## 7. File Upload Pipeline Specifications
 
 ```text
 [Local File] 
      │
      ▼
-[Read via Expo FileSystem into ArrayBuffer]
+[Read via react-native-blob-util / Expo FileSystem in 4 MB blocks]
      │
      ▼
-[Derive AES-256-GCM Key from Master Seed in SecureStore]
-     │
-     ▼
-[Generate 12-byte cryptographically secure random IV]
-     │
-     ▼
-[Encrypt File Buffer -> Ciphertext Blob + Auth Tag]
-     │
-     ▼
-[If > 10MB: Shard into Telegram 2MB–10MB MTProto Document Chunks]
+[If > 10MB: Slice into 512 KB MTProto document parts]
      │
      ▼
 [Transmit to Private Telegram Storage Channel via MTProto]
@@ -481,10 +469,10 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
 [Receive Telegram Message ID(s)]
      │
      ▼
-[Write Metadata (Message IDs, IV, Size, SHA256) into SQLite]
+[Write Metadata (Message IDs, Size, Timestamps) into SQLite]
      │
      ▼
-[Cache decrypted copy locally in FileSystem.cacheDirectory for instant viewing]
+[Cache local copy in FileSystem.cacheDirectory for instant viewing]
 ```
 
 ---
@@ -499,8 +487,8 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
    - Use `SafeAreaView` / `useSafeAreaInsets()` for top status bar and bottom home-indicator clearances.
    - Primary action buttons placed in the thumb zone (lower third of the screen).
 3. **No Sensitive Data in Plain Storage:**
-   - Session keys, Telegram tokens, and encryption salts **MUST** live exclusively in `Expo SecureStore`.
-   - Never log session tokens or plaintext payloads to the console.
+   - Telegram session tokens and app preferences **MUST** live exclusively in `Expo SecureStore`.
+   - Never log session tokens or user file contents to the console.
 4. **Offline Resilience:**
    - File metadata, directory trees, search index, and cached files must work 100% when device is in Airplane Mode.
    - When network recovers, `uploadQueueManager` resumes pending tasks automatically with exponential backoff.
@@ -517,7 +505,7 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
 - [x] **Milestone 2 — Database & Storage Engine:**
   - Initialize Expo SQLite database and run migration scripts (`services/db/schema.ts`, `services/db/dbClient.ts`).
   - Implement DAO layer for files, folders, and settings with pre-seeded mock directories.
-  - Setup Expo SecureStore and AES-256-GCM encryption utilities (`services/crypto/`).
+  - Setup Expo SecureStore session storage and biometric helpers (`services/crypto/`).
 - [x] **Milestone 3 — Auth & Vault Creation:**
   - Build Screen 1 (Onboarding Carousel), Screen 2 (Phone Login with India `+91` default & Country Picker Modal), Screen 3 (OTP Verification), and Screen 4 (Creating Vault animation).
   - Setup MTProto client handshake and private channel initialization targeting Frankfurt DC4.
@@ -530,11 +518,11 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
   - Build background upload sync worker and LRU cache manager.
 - [x] **Milestone 6 — Search, Details, Settings & Trash:**
   - Build Screen 10 (Fast Search with category filter chips).
-  - Build Screen 9 (File Inspector with document preview and key fingerprint).
-  - Build Screen 11 (Settings with session enclave, ping telemetry, and dark mode toggle).
+  - Build Screen 9 (File Inspector with document preview and file metadata).
+  - Build Screen 11 (Settings with session status, ping telemetry, and dark mode toggle).
   - Build Screen 12 (Trash with 30-day retention and restore).
 - [x] **Milestone 7 — Verification & Polish:**
-  - Touch target audit, 60fps scrolling verification, dark/light contrast audit, unit tests (19/19 passing), and Expo doctor (21/21 passing).
+  - Touch target audit, 60fps scrolling verification, dark/light contrast audit, unit tests (64/64 passing), and Expo doctor (21/21 passing).
 
 ---
 
@@ -543,8 +531,8 @@ CREATE INDEX IF NOT EXISTS idx_upload_queue_status ON upload_queue(status);
 Detailed specifications and architectural deep dives are documented in [WIKI.md](file:///C:/Andy%20projects/teleStore/WIKI.md):
 1. **Real MTProto Socket Transport:** Production GramJS / TDLib socket wrapper with registered Telegram App ID / API Hash.
 2. **True File Stream Chunking:** Slicing >10MB files into 512KB-2MB byte parts and calling `upload.saveBigFilePart` Telegram RPCs.
-3. **In-App Media Streaming & Decryption Cache:** Chunked video/audio stream playback without full-file memory buffering.
-4. **Biometric Enclave:** `expo-local-authentication` (FaceID / Fingerprint) app lock & auto-lock timeout.
+3. **In-App Media Streaming & Cache:** Chunked video/audio stream playback without full-file memory buffering.
+4. **Biometric App Lock:** `expo-local-authentication` (FaceID / Fingerprint) app lock & auto-lock timeout.
 5. **Background Sync Worker:** `expo-task-manager` / `expo-background-fetch` for background queue persistence.
 6. **EAS Production Store Builds:** App Store `.ipa` & Play Store `.aab` signing and release packaging.
 

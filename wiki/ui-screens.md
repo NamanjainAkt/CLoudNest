@@ -7,7 +7,7 @@
 | # | Screen | Route file |
 |---|---|---|
 | 1 | Splash & Onboarding (3 plain-English slides, badges scrubbed of RAW/P2P jargon) | `app/(auth)/onboarding.tsx` |
-| 2 | Sign In (IN +91 default, paste-detect, 12-word restore modal) | `app/(auth)/sign-in.tsx` |
+| 2 | Sign In (IN +91 default, paste-detect) | `app/(auth)/sign-in.tsx` |
 | 3 | OTP (5/6-digit slots, 42 s timer, custom keypad) | `app/(auth)/otp-verify.tsx` |
 | 4 | Creating Vault (4 milestones, orbital SVG) | `app/(auth)/create-vault.tsx` |
 | 5 | Home Dashboard (storage card, categories, recents, folder grid, FAB 56) | `app/(tabs)/index.tsx` |
@@ -16,10 +16,10 @@
 | 8 | Uploads Queue (filters, `QueueItemRow`, pause/retry) | `app/(tabs)/uploads.tsx` |
 | 9 | File Details (preview frame, zoom, metadata bento, share via `expo-sharing`) | `app/file/[fileId].tsx` |
 | 10 | Search (debounced FTS-LIKE, category chips, persistent history ≤8, sort/filter modal) | `app/(tabs)/search.tsx` |
-| 11 | Settings (Telegram account, storage/cache metrics, theme toggle, biometrics, recovery phrase, trash link) | `app/(tabs)/settings.tsx` |
+| 11 | Settings (Telegram account, storage/cache metrics, theme toggle, biometrics, trash link) | `app/(tabs)/settings.tsx` |
 | 12 | Trash (30-day countdown, sort cycle, bulk restore/purge bar) | `app/trash.tsx` |
 
-Plus `app/index.tsx` boot gate and `app/(auth)/_layout.tsx`, `app/(tabs)/_layout.tsx` shells. UI copy is jargon-scrubbed except `BiometricLockOverlay` ("AES-256-GCM zero-knowledge vault") and `FullScreenPreviewModal` ("DECRYPTED IN-MEMORY BUFFER / authentic GCM tag").
+Plus `app/index.tsx` boot gate and `app/(auth)/_layout.tsx`, `app/(tabs)/_layout.tsx` shells. UI copy is jargon-scrubbed; legacy protection labels are tracked in `known-gaps.md`.
 
 ## Tokens (Stitch)
 

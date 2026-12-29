@@ -47,7 +47,7 @@
 <span class="text-primary font-mono-sm text-mono-sm font-semibold bg-surface-container px-2 py-0.5 rounded-full">Confidential</span>
 </nav>
 </div>
-<!-- Telemetry & Cryptographic Verification Strip -->
+<!-- Telemetry & Sync Verification Strip -->
 <div class="mt-space-sm bg-surface-container-lowest p-space-md rounded-DEFAULT flex flex-col gap-space-xs shadow-inner">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-1.5 min-w-0">
@@ -62,7 +62,7 @@
 <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
 </span>
 <p class="font-body-sm text-body-sm text-on-surface-variant truncate">
-        Fully encrypted with <span class="font-mono-sm text-on-surface text-[11px] font-semibold">AES-256-GCM</span> • Synced to Telegram Chunks
+        Synced to <span class="font-mono-sm text-on-surface text-[11px] font-semibold">Telegram Cloud</span> • Private Storage Channel
       </p>
 </div>
 </div>
@@ -77,9 +77,9 @@
 <button class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-all" data-filter="images">
       Images (64)
     </button>
-<button class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-all flex items-center gap-1" data-filter="encrypted">
+<button class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm whitespace-nowrap transition-all flex items-center gap-1" data-filter="favorites">
 <span class="material-symbols-outlined text-[13px] text-tertiary">key</span>
-      Encrypted (30)
+      Favorites (30)
     </button>
 </div>
 <!-- High-Density File List -->
@@ -113,20 +113,20 @@
 <div class="group flex items-center justify-between p-space-sm bg-surface-container hover:bg-surface-container-high rounded-DEFAULT transition-all cursor-pointer">
 <div class="flex items-center gap-space-md min-w-0 flex-1">
 <div class="relative w-10 h-10 rounded-DEFAULT overflow-hidden shrink-0 bg-surface-container-highest">
-<img class="w-full h-full object-cover opacity-80" data-alt="Cryptographic key ledger screen macro photo with glowing dark theme elements, cyan accents, high key security visual." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFggL77aIQ6w1yrBF_vqeIWpiltasj20jROPxdPzCOe7C9di20XrZ9in3PC3K4CgsI8LJC0wN06nVCH6T1BktZIELNEgLsoN9W5yFM7FBLwYSR3YYiwAGLo0QMErwTIbqysDz3x4wVbzdMlLiUKbC8fxCI86aTO6BuJ49cPKaT4B2YbKWhvFZyEjYfoOvlU7ZFL9lDohKoPj_g9dD_3adF30LlsR9dBsGMSRcKj51dSyY4tmDUtMOW"/>
+<img class="w-full h-full object-cover opacity-80" data-alt="Financial ledger document preview on a dark theme background with subtle cyan accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFggL77aIQ6w1yrBF_vqeIWpiltasj20jROPxdPzCOe7C9di20XrZ9in3PC3K4CgsI8LJC0wN06nVCH6T1BktZIELNEgLsoN9W5yFM7FBLwYSR3YYiwAGLo0QMErwTIbqysDz3x4wVbzdMlLiUKbC8fxCI86aTO6BuJ49cPKaT4B2YbKWhvFZyEjYfoOvlU7ZFL9lDohKoPj_g9dD_3adF30LlsR9dBsGMSRcKj51dSyY4tmDUtMOW"/>
 <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 to-transparent flex items-end p-0.5">
 <span class="material-symbols-outlined text-primary text-[12px]">image</span>
 </div>
 </div>
 <div class="flex flex-col min-w-0 pr-2">
 <div class="flex items-center gap-1.5 min-w-0">
-<span class="font-body-md text-body-md font-medium text-on-surface truncate">seed_phrase_backup_cold.png</span>
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">backup_notes_cold.png</span>
 </div>
-<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">4.1 MB • Yesterday • Client-side Encrypted</p>
+<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">4.1 MB • Yesterday • Stored in Telegram Cloud</p>
 </div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
-<span class="w-6 h-6 rounded-full bg-tertiary-container/30 flex items-center justify-center text-tertiary" title="Hardware Encrypted">
+<span class="w-6 h-6 rounded-full bg-tertiary-container/30 flex items-center justify-center text-tertiary" title="Synced">
 <span class="material-symbols-outlined text-[14px]">lock</span>
 </span>
 <button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors" type="button">
@@ -142,7 +142,7 @@
 </div>
 <div class="flex flex-col min-w-0 pr-2">
 <div class="flex items-center gap-1.5 min-w-0">
-<span class="font-body-md text-body-md font-medium text-on-surface truncate">recovery_enclave_bundle_v2.tar.gz</span>
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">recovery_backup_bundle_v2.tar.gz</span>
 </div>
 <p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">142 MB • Oct 14 • 8 Telegram parts</p>
 </div>
@@ -161,9 +161,9 @@
 </div>
 <div class="flex flex-col min-w-0 pr-2">
 <div class="flex items-center gap-1.5 min-w-0">
-<span class="font-body-md text-body-md font-medium text-on-surface truncate">cloudnest_master_config.yaml</span>
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">cloudnest_config.yaml</span>
 </div>
-<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">18 KB • Sep 29 • Hardware Key Protected</p>
+<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">18 KB • Sep 29 • Cloud Synced</p>
 </div>
 </div>
 <div class="flex items-center gap-1 shrink-0">
@@ -199,9 +199,9 @@
 </div>
 <div class="flex flex-col min-w-0 pr-2">
 <div class="flex items-center gap-1.5 min-w-0">
-<span class="font-body-md text-body-md font-medium text-on-surface truncate">crypto_portfolio_ledger_2025.xlsx</span>
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">portfolio_ledger_2025.xlsx</span>
 </div>
-<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">890 KB • Aug 30 • Encrypted</p>
+<p class="font-mono-sm text-mono-sm text-on-surface-variant truncate">890 KB • Aug 30 • Cloud Synced</p>
 </div>
 </div>
 <div class="flex items-center gap-1 shrink-0">

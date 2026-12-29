@@ -140,7 +140,7 @@ spacing:
 This design system delivers an ultra-clean, privacy-first personal cloud experience. It merges two high-precision design paradigms: Vercel’s razor-sharp, monochromatic developer aesthetic for dark environments and Apple's human-interface system architecture (Files/Settings) for light environments.
 
 ### Personality & Demographics
-- **Target Audience:** Tech-fluent professionals, privacy advocates, designers, and engineers demanding absolute clarity, zero visual clutter, and uncompromising cryptographic trust.
+- **Target Audience:** Tech-fluent professionals, privacy advocates, designers, and engineers demanding absolute clarity, zero visual clutter, and dependable private storage.
 - **Brand Attributes:** Architectural, silent, unyielding, hyper-legible, precise.
 - **Emotional Signature:** A sense of absolute control, data sovereignty, and quiet efficiency. Interfaces must never scream; they recede into the background, prioritizing raw content and status indicators.
 
@@ -175,19 +175,19 @@ The system uses a strict semantic mapping tailored to dark and light modes. Dark
 - **Accent Primary (`accent`):** `#007AFF` — Primary interactive glyphs, selection states, highlights.
 
 ### Functional & Status Colors
-- **Success / Encrypted:** `#10B981` (Dark) / `#34C759` (Light) — Cryptographic verified state, file synced.
+- **Success / Synced:** `#10B981` (Dark) / `#34C759` (Light) — Verified sync state, file synced.
 - **Warning / Storage Threshold:** `#F59E0B` (Dark) / `#FF9500` (Light) — Storage quota approaching capacity.
 - **Danger / Destructive:** `#EF4444` (Dark) / `#FF3B30` (Light) — Revoke share, permanent delete.
 
 ## Typography
 
-The type system prioritizes optical clarity across dense data views, tabular file hierarchies, and encryption metadata displays.
+The type system prioritizes optical clarity across dense data views, tabular file hierarchies, and file metadata displays.
 
 ### Hierarchy & Usage Rules
 - **Display & Large Headlines:** Reserved exclusively for top-level root summaries, vault storage dashboards, and key onboarding surfaces. Rendered with tight tracking to maintain solid graphic density.
 - **Section Headers (`headline-sm`, `headline-md`):** Used inside view toolbars, group splitters, and modal titles. Always semibold to maintain instant visual orientation against neutral backgrounds.
 - **Body (`body-lg`, `body-md`):** `body-md` (13px) acts as the workhorse size for all file listings, nested tree labels, breadcrumb text, and form descriptions.
-- **Technical & Cryptographic Data (`mono-sm`):** Rendered strictly in a monospaced typeface (`JetBrains Mono`) for file hashes, CID keys, byte sizes, and IPFS multihashes to ensure vertical column alignment.
+- **Technical Data (`mono-sm`):** Rendered strictly in a monospaced typeface (`JetBrains Mono`) for file IDs, byte sizes, and storage counters to ensure vertical column alignment.
 - **OpenType Adjustments:** Enforce `font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum"` for numerical data columns, ensuring numeric alignment across file sizes and transfer speeds.
 
 ## Layout & Spacing
@@ -198,7 +198,7 @@ The layout model is driven by a unified utility framework optimized for density,
 - **Desktop (1024px+):** Fixed structural multi-pane workspace.
   - Left navigation: Fixed width (240px) collapsible down to a slim icon rail (64px).
   - Main file stage: Fluid layout spanning the remainder of the viewport, supporting grid (cards) or list (tabular) configurations.
-  - Contextual detail inspector: Fixed width (320px) on the right edge, toggleable, rendering metadata, sharing rights, and cryptographic activity.
+  - Contextual detail inspector: Fixed width (320px) on the right edge, toggleable, rendering metadata, sharing rights, and sync activity.
 - **Tablet (768px – 1023px):**
   - Left navigation collapses into an overlay drawer.
   - Main workspace consumes full width; inspector drawer slides over the canvas upon item selection.
@@ -267,6 +267,6 @@ The interface blends Apple’s smooth pill geometry for interactive elements wit
 - Radios: Standard circle, 16px dimension with a centered 6px dot upon selection.
 
 ### Cloud-Specific Components
-- **Encryption Shield Badge:** Minimal shield glyph displaying active zero-knowledge encryption status. Solid green indicator for verified local encryption keys.
+- **Private Storage Badge:** Minimal shield glyph displaying active private storage status. Solid green indicator for verified sync state.
 - **Storage Meter Bar:** Slim 4px pill-shaped progress track (`#1A1A1A` dark / `#E5E5EA` light) with accent fill indicating consumption tiers.
 - **File Transfer Pill:** Persistent bottom floating capsule summarizing active uploads and sync status with spinning vector ring.

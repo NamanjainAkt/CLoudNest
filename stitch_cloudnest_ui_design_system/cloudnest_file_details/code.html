@@ -37,10 +37,10 @@
 </div>
 <!-- Document Preview Container -->
 <div class="relative w-full rounded-DEFAULT bg-surface-container-lowest overflow-hidden shadow-xl flex flex-col items-center justify-center min-w-0">
-<!-- Security Enclave Banner Pill -->
+<!-- Private Storage Banner Pill -->
 <div class="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-dim/80 backdrop-blur-md shadow-sm">
 <span class="material-symbols-outlined text-primary text-[15px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
-<span class="font-mono-sm text-mono-sm text-on-surface tracking-tight">AES-256-GCM In-Memory</span>
+<span class="font-mono-sm text-mono-sm text-on-surface tracking-tight">In-App Preview</span>
 </div>
 <!-- Quick Status Mode Indicator -->
 <div class="absolute top-3 right-3 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/20 backdrop-blur-md">
@@ -61,7 +61,7 @@
 </div>
 <!-- Document Photo & Details Mockup -->
 <div class="flex gap-2.5 items-start mb-3">
-<img class="w-14 h-16 rounded object-cover shadow-sm flex-shrink-0" data-alt="Cryptographic holographic biometric passport ID photo preview on a deep slate gray textured background, sharp contrast, subtle rainbow diffraction sheen, professional identity verification style, cool blue illumination" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBy_yifrCvOc5fBskUpa7dBJ9sWWeqhCqMofaX3m-3QfLKPBlxcoeEq159Lid8SLql3lUvwNWIHpOUd7dtRCW4uwBCP8TlvPo_Obe2W0sHzdPaZkwAJKwJY1qsjmfqt4I8HkUwPC6Fp26dhAkM-w9x5CbMI9ZSKIh2pwkfvf6b7l_0OqkUXXLFaQAHxzYCuu2188FIDjoUqxiF3n0pXO6-RFErLY7vi4U7jdGYCa1qMznIwffk8kuh2"/>
+<img class="w-14 h-16 rounded object-cover shadow-sm flex-shrink-0" data-alt="Biometric passport ID photo preview on a deep slate gray textured background, sharp contrast, subtle rainbow diffraction sheen, professional identity verification style, cool blue illumination" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBy_yifrCvOc5fBskUpa7dBJ9sWWeqhCqMofaX3m-3QfLKPBlxcoeEq159Lid8SLql3lUvwNWIHpOUd7dtRCW4uwBCP8TlvPo_Obe2W0sHzdPaZkwAJKwJY1qsjmfqt4I8HkUwPC6Fp26dhAkM-w9x5CbMI9ZSKIh2pwkfvf6b7l_0OqkUXXLFaQAHxzYCuu2188FIDjoUqxiF3n0pXO6-RFErLY7vi4U7jdGYCa1qMznIwffk8kuh2"/>
 <div class="flex flex-col gap-1.5 w-full">
 <div class="w-full h-2 rounded bg-surface-variant"></div>
 <div class="w-4/5 h-2 rounded bg-surface-variant/80"></div>
@@ -77,7 +77,7 @@
             P&lt;UTOSTATE&lt;&lt;948201&lt;&lt;92819034
           </div>
 </div>
-<!-- Translucent Enclave Watermark Overlay -->
+<!-- Translucent Watermark Overlay -->
 <div class="absolute inset-0 flex items-center justify-center pointer-events-none rotate-[-30deg] opacity-15">
 <span class="font-display text-display text-on-surface uppercase select-none">Protected</span>
 </div>
@@ -120,7 +120,7 @@
 <span class="material-symbols-outlined text-[15px]">edit</span>
 </button>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Modified Today at 14:22 UTC • Stored in Secure Enclave</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Modified Today at 14:22 UTC • Stored in Telegram Cloud</span>
 </div>
 </div>
 </div>
@@ -128,7 +128,7 @@
 <div class="flex flex-wrap items-center gap-1.5 pt-1">
 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm shadow-sm">
 <span class="material-symbols-outlined text-primary text-[14px]">format_image_left</span>
-        E2EE Verified
+        Cloud Synced
       </span>
 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm shadow-sm">
 <span class="material-symbols-outlined text-tertiary text-[14px]">cloud_done</span>
@@ -136,7 +136,7 @@
       </span>
 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm shadow-sm">
 <span class="material-symbols-outlined text-secondary text-[14px]">memory</span>
-        Zero-Knowledge Key
+        File Reference
       </span>
 </div>
 </div>
@@ -146,7 +146,7 @@
 <div class="grid grid-cols-2 gap-space-sm">
 <button class="w-full h-11 px-4 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-transform">
 <span class="material-symbols-outlined text-[18px]">visibility</span>
-<span>Open Decrypted</span>
+<span>Open File</span>
 </button>
 <button class="w-full h-11 px-4 rounded-full bg-surface-container text-on-surface font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-transform hover:bg-surface-bright">
 <span class="material-symbols-outlined text-[18px]">download</span>
@@ -183,7 +183,7 @@
 <button class="text-on-surface-variant hover:text-on-surface text-sm" id="close-share-notice">✕</button>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">
-      Link expires in 12 hours or after 1 successful download. Decryption key passed through URL anchor fragment.
+      Link expires in 12 hours or after 1 successful download.
     </p>
 </div>
 <!-- Metadata & Telemetry Inspector (Vercel-style grouped card) -->
@@ -201,10 +201,6 @@
 <span class="font-body-md text-body-md text-on-surface-variant">Payload Size</span>
 <div class="flex items-center gap-1.5 font-mono-sm text-mono-sm text-on-surface">
 <span class="font-semibold text-primary">2.40 MB</span>
-<span class="text-on-surface-variant">(Plain)</span>
-<span class="text-surface-variant">•</span>
-<span>2.42 MB</span>
-<span class="text-on-surface-variant">(Cipher)</span>
 </div>
 </div>
 <!-- Property Row: MIME -->
@@ -222,14 +218,14 @@
 <span class="font-body-md text-body-md text-on-surface-variant">Ingested On</span>
 <span class="font-mono-sm text-mono-sm text-on-surface">Oct 24, 2025, 14:22 UTC</span>
 </div>
-<!-- Property Row: SHA-256 Hash with Copy Interaction -->
+<!-- Property Row: Storage Reference with Copy Interaction -->
 <div class="flex items-center justify-between pt-1">
 <div class="flex flex-col">
-<span class="font-body-md text-body-md text-on-surface-variant">SHA-256 Digest</span>
-<span class="font-mono-sm text-mono-sm text-on-surface-variant text-[10px]">Deterministic payload hash</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Storage Reference</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant text-[10px]">Telegram storage reference</span>
 </div>
-<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-bright text-on-surface transition-colors" id="copy-checksum-btn">
-<span class="font-mono-sm text-mono-sm text-primary" id="checksum-text">7f83b165...e21a</span>
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-bright text-on-surface transition-colors" id="copy-storage-ref-btn">
+<span class="font-mono-sm text-mono-sm text-primary" id="storage-ref-text">msg #48291</span>
 <span class="material-symbols-outlined text-[14px] text-on-surface-variant" id="copy-icon">content_copy</span>
 </button>
 </div>
@@ -262,7 +258,7 @@
 <div class="flex items-center justify-between gap-space-sm">
 <div class="flex flex-col min-w-0 pr-2">
 <span class="font-body-lg text-body-lg text-on-surface font-semibold">Keep Cached Locally</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Stores decrypted blob in hardware-protected enclave cache</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Caches a local copy for instant preview</span>
 </div>
 <button aria-checked="true" class="w-12 h-7 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors cursor-pointer flex-shrink-0" id="toggle-cache" role="switch">
 <div class="w-6 h-6 rounded-full bg-on-primary shadow-md"></div>
@@ -272,19 +268,19 @@
 <div class="flex items-center justify-between gap-space-sm">
 <div class="flex flex-col min-w-0 pr-2">
 <span class="font-body-lg text-body-lg text-on-surface font-semibold">Require Biometrics / Face ID</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Prompts biometric enclave auth before memory release</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Requires biometric unlock before access</span>
 </div>
 <button aria-checked="true" class="w-12 h-7 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors cursor-pointer flex-shrink-0" id="toggle-bio" role="switch">
 <div class="w-6 h-6 rounded-full bg-on-primary shadow-md"></div>
 </button>
 </div>
-<!-- Zero-Knowledge Cryptographic Guarantee Audit Callout -->
+<!-- Private Storage Guarantee Callout -->
 <div class="rounded-DEFAULT bg-surface-container-low p-3.5 flex items-start gap-2.5">
 <span class="material-symbols-outlined text-primary text-[20px] flex-shrink-0 mt-0.5">lock_person</span>
 <div class="flex flex-col gap-0.5">
-<span class="font-label-md text-label-md text-on-surface font-medium">Cryptographic Trust Model</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Private Storage Model</span>
 <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-            Telegram servers receive and store strictly ciphertext binary chunks. Master encryption keys and PBKDF2 salts are isolated to this client enclave and are never transmitted.
+            Telegram stores your files in your private channel. CloudNest runs no backend storage servers and keeps metadata locally in SQLite.
           </p>
 </div>
 </div>
@@ -350,22 +346,22 @@
     }
   });
 
-  // Copy Checksum interaction
-  const copyBtn = document.getElementById('copy-checksum-btn');
-  const checksumText = document.getElementById('checksum-text');
+  // Copy Storage Reference interaction
+  const copyBtn = document.getElementById('copy-storage-ref-btn');
+  const storageRefText = document.getElementById('storage-ref-text');
   const copyIcon = document.getElementById('copy-icon');
 
   copyBtn?.addEventListener('click', () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText('7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126ae21a');
+      navigator.clipboard.writeText('msg #48291');
     }
-    if (checksumText && copyIcon) {
-      const original = checksumText.textContent;
-      checksumText.textContent = 'Copied!';
+    if (storageRefText && copyIcon) {
+      const original = storageRefText.textContent;
+      storageRefText.textContent = 'Copied!';
       copyIcon.textContent = 'check';
       copyIcon.classList.add('text-primary');
       setTimeout(() => {
-        checksumText.textContent = original;
+        storageRefText.textContent = original;
         copyIcon.textContent = 'content_copy';
         copyIcon.classList.remove('text-primary');
       }, 1800);
@@ -392,7 +388,7 @@
     const filenameEl = document.getElementById('filename-text');
     if (!filenameEl) return;
     const currentName = filenameEl.textContent;
-    const newName = prompt('Rename encrypted file:', currentName);
+    const newName = prompt('Rename file:', currentName);
     if (newName && newName.trim() !== '') {
       filenameEl.textContent = newName.trim();
     }

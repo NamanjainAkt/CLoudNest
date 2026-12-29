@@ -7,7 +7,7 @@
 ---
 
 ## 1. Overview
-CloudNest is a serverless, offline-first personal cloud storage application built with React Native and Expo Dev Client. Instead of expensive cloud storage backends, CloudNest leverages Telegram's MTProto infrastructure as a high-capacity encrypted object store, while presenting a high-fidelity Apple Files / Notion / Google Drive level mobile UX.
+CloudNest is a serverless, offline-first personal cloud storage application built with React Native and Expo Dev Client. Instead of expensive cloud storage backends, CloudNest leverages Telegram's MTProto infrastructure as a high-capacity private object store, while presenting a high-fidelity Apple Files / Notion / Google Drive level mobile UX.
 
 ---
 
@@ -23,7 +23,7 @@ CloudNest is a serverless, offline-first personal cloud storage application buil
 1. **Sub-2s App Cold Launch:** Instant display of local cached SQLite file tree.
 2. **Sub-300ms Folder Navigation:** Immediate directory switching with zero network blocking.
 3. **Sub-100ms Search Response:** Instant local full-text search indexing on metadata.
-4. **Zero-Knowledge Encryption Verified:** 100% of files encrypted via AES-256-GCM before leaving the device; Telegram only receives opaque encrypted blobs.
+4. **Private Telegram Storage Verified:** 100% of uploaded files land in the user's private Telegram channel; no backend server stores user data.
 5. **100% Offline Availability for Cached Items:** Browsing, searching, and previewing cached files functions seamlessly with device in Airplane Mode.
 6. **Stitch UI Compliance:** Complete 1-to-1 visual parity with the 12 Stitch screen designs in `stitch_cloudnest_ui_design_system/`.
 
@@ -38,8 +38,8 @@ CloudNest is a serverless, offline-first personal cloud storage application buil
 | Styling / Design Tokens | Custom Theme Engine / NativeWind | Strict dual-mode token support conforming to Stitch `DESIGN.md` |
 | Metadata Database | Expo SQLite (`expo-sqlite`) | High performance, zero server lag, offline-first relational queries |
 | Local File Cache | Expo FileSystem (`expo-file-system`) | Resilient local storage, LRU cache eviction |
-| Cryptography | WebCrypto / AES-256-GCM + PBKDF2 | Zero-knowledge security, tamper-proof authenticated encryption |
-| Key Storage | Expo SecureStore (`expo-secure-store`) | iOS Keychain & Android Keystore integration for keys and session tokens |
+| Runtime Polyfills | Hermes shims + `buffer` / `crypto-browserify` | GramJS compatibility without Node globals |
+| Session Storage | Expo SecureStore (`expo-secure-store`) | iOS Keychain & Android Keystore integration for session tokens and app preferences |
 | Network / Storage Bridge | Telegram MTProto API | Infinite-feeling personal storage without backend server costs |
 
 ---
@@ -61,7 +61,7 @@ teleStore/
 │   ├── file-manager/              # FileListItem, FileGridItem, BreadcrumbBar, UploadBottomSheet
 │   └── queue/                     # QueueItemRow
 ├── theme/                         # Stitch Color tokens, typography, spacing, ThemeContext
-├── services/                      # SQLite DB, AES Crypto, Telegram MTProto, Sync Queue
+├── services/                      # SQLite DB, Telegram MTProto, Sync Queue, SecureStore helpers
 ├── assets/                        # Icons, fonts (Inter, JetBrains Mono)
 └── docs/                          # Architecture & Planning documents
 ```
@@ -97,14 +97,14 @@ teleStore/
 - **OUTPUT:** `services/db/` with schema migration, transaction-wrapped CRUD for folders and files, and full-text search indexing.
 - **VERIFY:** CRUD integration tests pass; inserting 500 files queries under 50ms.
 
-### Task 4: Zero-Knowledge Cryptography & Key Management
+### Task 4: Secure Session Storage & Biometric App Lock
 - **Agent:** `@[security-auditor]`
 - **Skills:** `vulnerability-scanner`, `clean-code`
 - **Priority:** P1
 - **Dependencies:** Task 1
-- **INPUT:** AES-256-GCM specifications and PBKDF2 parameters.
-- **OUTPUT:** `services/crypto/` with encryptFile/decryptFile, SecureStore credential storage, key generation.
-- **VERIFY:** Encrypting sample file yields ciphertext + tag; decryption reproduces exact original bytes; keys stored in SecureStore.
+- **INPUT:** SecureStore session/preference requirements and `expo-local-authentication` availability.
+- **OUTPUT:** `services/crypto/` with SecureStore session/preference helpers, biometric gate helpers, and legacy unused helper cleanup.
+- **VERIFY:** Session data persists in SecureStore; biometric prompt gates launch/resume; no sensitive tokens logged.
 
 ### Task 5: Auth & Vault Creation Flow (Screens 1 to 4)
 - **Agent:** `@[mobile-developer]`
@@ -130,7 +130,7 @@ teleStore/
 - **Priority:** P2
 - **Dependencies:** Tasks 3, 6
 - **INPUT:** Stitch screen `cloudnest_folder_browser`.
-- **OUTPUT:** Breadcrumb path navigation, folder telemetry strip, filter segmented pills, memoized FlatList file rows with AES-256-GCM lock badges.
+- **OUTPUT:** Breadcrumb path navigation, folder telemetry strip, filter segmented pills, memoized FlatList file rows with sync/status badges.
 - **VERIFY:** Navigating deep directory hierarchies updates breadcrumbs smoothly; 60fps scrolling on large file lists.
 
 ### Task 8: Upload Bottom Sheet & Queue Engine (Screens 7 & 8)
@@ -169,14 +169,14 @@ teleStore/
   - [x] All lists implemented with `FlatList` + `React.memo` + `useCallback`.
   - [x] Safe Area Insets respected on iOS & Android.
   - [x] Offline capability verified in Airplane Mode.
-- [x] **Security Audit & Key Management:**
-  - [x] Master keys & Telegram session tokens stored in `SecureStore`.
+- [x] **Security Audit & Session Storage:**
+  - [x] Telegram session tokens & app preferences stored in `SecureStore`.
   - [x] Hardware Biometrics (FaceID / Fingerprint) integration via `expo-local-authentication`.
-  - [x] 12-Word Mnemonic Vault Recovery Phrase generator and modal.
+  - [x] Reinstall recovery via Telegram cloud sync rebuilds SQLite metadata.
   - [x] Zero sensitive tokens logged in console.
 - [x] **Unit Testing:**
-  - [x] 36/36 unit tests passing via `npm run test`.
-- [x] **Biometric Auto-Lock Enclave:**
+  - [x] 64/64 unit tests passing via `npm run test`.
+- [x] **Biometric Auto-Lock:**
   - [x] Hardware FaceID / Fingerprint lock gatekeeper on app launch & resume (`BiometricLockOverlay.tsx`).
 - [x] **Offline Cache Eviction (LRU):**
   - [x] Storage threshold management & dynamic LRU eviction engine (`CacheManager.ts`).
@@ -187,12 +187,12 @@ teleStore/
 
 ## ✅ PHASE X COMPLETE
 - Lint: ✅ Pass (`npx tsc --noEmit` - 0 errors)
-- Tests: ✅ 36/36 Pass (`node --test __tests__/*.mjs`)
+- Tests: ✅ 64/64 Pass (`node --test __tests__/*.mjs`)
 - Doctor: ✅ 21/21 Pass (`npx expo-doctor`)
 - Design Parity: ✅ 12/12 Screens implemented strictly matching Stitch design system
 - Regional Support: ✅ India (+91) default + full country picker modal
 - Biometric Security: ✅ Hardware FaceID / Fingerprint lock gatekeeper (`BiometricLockOverlay`)
-- Key Recovery: ✅ 12-word mnemonic phrase backup & restore modal (`RecoveryPhraseModal` & `RestoreVaultModal`)
+- Cloud Recovery: ✅ Automatic Telegram cloud scan restores SQLite metadata after reinstall (`syncWithTelegramCloud`)
 - File Chunking: ✅ 1MB file slicing & assembly engine (`ChunkingService`)
 - Cache Management: ✅ LRU cache size calculation & eviction engine (`CacheManager`)
 - MTProto Transport: ✅ Edge node routing with live latency diagnostics (`MTProtoClient`)
@@ -202,5 +202,5 @@ teleStore/
 - Build Packaging: ✅ EAS Build configuration created (`eas.json`)
 - Dummy Data Purge: ✅ 100% of mock files, fake storage stats, hardcoded profiles, and test OTPs removed
 - Documentation: ✅ Master Wiki updated in `WIKI.md` & `docs/WIKI.md`
-- Date: 2026-09-24
+- Date: 2026-12-29
 

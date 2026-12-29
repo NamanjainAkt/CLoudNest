@@ -2,7 +2,7 @@
 
 **Serverless, Offline-First Cloud Drive Powered by Telegram**
 
-> React Native (Expo Dev Client) • Telegram MTProto • SQLite • Expo FileSystem • AES-256
+> React Native (Expo Dev Client) • Telegram MTProto • SQLite • Expo FileSystem • Expo SecureStore
 
 ---
 
@@ -10,7 +10,7 @@
 
 CloudNest is a personal cloud storage application that provides a Google Drive–like experience without requiring traditional backend infrastructure.
 
-Instead of storing files on expensive cloud servers, CloudNest stores encrypted files inside the user's own private Telegram storage while presenting a polished file manager with offline sync, virtual folders, and premium UX.
+Instead of storing files on expensive cloud servers, CloudNest stores files as-is inside the user's own private Telegram storage while presenting a polished file manager with offline sync, virtual folders, and premium UX.
 
 **The user never interacts with Telegram directly. Telegram is simply the storage engine.**
 
@@ -23,7 +23,7 @@ Instead of storing files on expensive cloud servers, CloudNest stores encrypted 
 - Zero backend infrastructure
 - Offline-first experience
 - Premium file manager UI
-- Secure encrypted storage
+- Private Telegram-backed storage
 - Unlimited-feeling personal cloud
 
 ### Non-Goals (MVP)
@@ -55,7 +55,7 @@ Instead of storing files on expensive cloud servers, CloudNest stores encrypted 
 | Storage | Telegram MTProto |
 | Local Database | Expo SQLite |
 | Cache | Expo FileSystem |
-| Encryption | AES-256 |
+| Security | Expo SecureStore + biometric app lock |
 | Authentication | Telegram OTP |
 | Build | EAS Build |
 
@@ -105,8 +105,8 @@ SQLite stores metadata.
   "name":"Resume.pdf",
   "parent":"documents",
   "telegramMessageId":5423,
-  "size":129300,
-  "encrypted":true
+  "telegramChannelId":"private-vault",
+  "size":129300
 }
 ```
 
@@ -145,8 +145,6 @@ Flow:
 
 ```text
 Pick File
-    ↓
-Encrypt
     ↓
 Queue
     ↓
@@ -248,19 +246,17 @@ Deleted files:
 
 ## 9. Security
 
-### Encryption
+### Private Telegram Storage
 
 ```text
 Original File
       ↓
- AES-256 Encryption
+Chunked Upload
       ↓
-Encrypted Blob
-      ↓
-Telegram Storage
+Private Telegram Channel
 ```
 
-Telegram only stores encrypted files.
+Files are stored in the user's own private Telegram channel; CloudNest runs no backend storage server.
 
 ### Local Security
 
@@ -354,9 +350,9 @@ Access files anywhere.
 ### Screen 2.3
 
 ```text
-Encrypted Storage
+Private Storage
 
-Only you can read your files.
+Your files live in your own private Telegram channel.
 ```
 
 Button:
@@ -552,8 +548,6 @@ Tap +
     ↓
 Choose File
     ↓
-Encrypt
-    ↓
 Upload
     ↓
 SQLite Updated
@@ -597,7 +591,7 @@ Restore or Delete Forever
 | name | TEXT |
 | size | INTEGER |
 | mime | TEXT |
-| encrypted | BOOLEAN |
+| telegram_channel_id | TEXT |
 
 ## Folders Table
 
@@ -668,7 +662,7 @@ Deliverable:
 
 ## Phase 2
 
-- Encryption
+- Favorites
 - Search
 - Upload queue
 - Trash
@@ -707,7 +701,7 @@ Deliverable:
 - Automatic vault recovery.
 - Local metadata rebuild.
 - Upload retry system.
-- Encrypted storage independent of Telegram UI.
+- Private storage independent of Telegram UI.
 
 ---
 
@@ -721,4 +715,4 @@ The long-term experience combines:
 - Google Drive
 - Notion
 
-into a premium offline-first file manager with encrypted storage, intelligent organization, and seamless synchronization—all while maintaining a zero-backend architecture that costs virtually nothing to operate.
+into a premium offline-first file manager with private Telegram-backed storage, intelligent organization, and seamless synchronization—all while maintaining a zero-backend architecture that costs virtually nothing to operate.

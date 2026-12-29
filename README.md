@@ -1,22 +1,21 @@
 # CloudNest (Vault) 🛡️☁️
 
-> **Zero-Knowledge Encrypted Cloud Storage powered by Telegram MTProto & SQLite VFS**  
+> **Private Cloud Storage powered by Telegram MTProto & SQLite VFS**  
 > Built for Android with React Native (Expo SDK 57, React 19, Hermes Engine).
 
 [![Platform](https://img.shields.io/badge/Platform-Android%20Exclusive-3DDC84.svg?style=flat&logo=android)](https://android.com)
 [![Engine](https://img.shields.io/badge/Engine-Hermes%20Bytecode-00D8FF.svg?style=flat&logo=react)](https://reactnative.dev)
-[![Encryption](https://img.shields.io/badge/Security-AES--256--GCM%20Authenticated-red.svg?style=flat)](https://en.wikipedia.org/wiki/Galois/Counter_Mode)
+[![Storage](https://img.shields.io/badge/Storage-Telegram%20Private%20Channel-229ED9.svg?style=flat&logo=telegram)](https://core.telegram.org/mtproto)
 [![Transport](https://img.shields.io/badge/Transport-Telegram%20MTProto%20WSS-229ED9.svg?style=flat&logo=telegram)](https://core.telegram.org/mtproto)
 
 ---
 
 ## 🌟 Highlights
 
-- **Zero-Knowledge Cryptography**: Files are encrypted and decrypted locally on-device using client-side **AES-256-GCM** with 16-byte authentication tags and SHA-256 integrity digests before leaving the device.
-- **Telegram as Decentralized Object Store**: Uses Telegram's global data center network (DC1, DC2, DC4, DC5) as an encrypted object store via native MTProto WebSocket protocol with authentic DC migration support (`PHONE_MIGRATE_X`).
+- **Private Telegram Storage**: Files are uploaded as-is into a private Telegram channel; Telegram's global data center network (DC1, DC2, DC4, DC5) acts as the object store over native MTProto WebSocket with DC migration support (`PHONE_MIGRATE_X`).
 - **Authentic Authentication**: Real Telegram login with authentic phone code verification (supporting standard 5-digit and 6-digit Telegram codes), with zero simulated mockups or fake fallbacks.
-- **Local SQLite Virtual File System (VFS)**: Offline-first architecture tracking folders, file metadata, encryption IVs, and upload states locally in SQLite.
-- **LRU Cache & Auto-Eviction**: In-memory and disk-based LRU cache management that prioritizes favorites and cleans unneeded decrypted streams safely.
+- **Local SQLite Virtual File System (VFS)**: Offline-first architecture tracking folders, file metadata, and upload states locally in SQLite.
+- **LRU Cache & Auto-Eviction**: In-memory and disk-based LRU cache management that prioritizes favorites and cleans unneeded cached files safely.
 - **Biometric Security**: Hardware-backed biometric lock gatekeeper (Fingerprint / Face Unlock) protecting application launch and state restoration.
 - **Modern Obsidian UI**: Beautiful dark-mode native interface adhering to Web Interface & Mobile design standards.
 
@@ -31,9 +30,8 @@ flowchart TD
         BioGate["Biometric Security Gatekeeper"]
         Store["Zustand State Store"]
         VFS["Local SQLite VFS (cloudnest_vault.db)"]
-        Crypto["AES-256-GCM Zero-Knowledge Engine"]
         SyncEngine["Background Sync Engine"]
-        Cache["Expo FileSystem (Decrypted Cache)"]
+        Cache["Expo FileSystem (Offline Cache)"]
     end
 
     subgraph Transport ["Transport Layer"]
@@ -43,15 +41,14 @@ flowchart TD
 
     subgraph Cloud ["Telegram Cloud Infrastructure"]
         VaultPeer["Private Vault Channel / Saved Messages"]
-        Chunks["Encrypted Binary Blobs (.enc)"]
+        Chunks["File Blobs"]
     end
 
     UI --> BioGate
     BioGate --> Store
     Store --> VFS
     Store --> SyncEngine
-    SyncEngine --> Crypto
-    Crypto --> GramJS
+    SyncEngine --> GramJS
     GramJS --> Router
     Router --> VaultPeer
     VaultPeer --> Chunks
@@ -71,7 +68,7 @@ flowchart TD
    - Move files across virtual folders modal (`MoveFileModal`).
    - Soft deletion to Trash with 30-day auto-purge and permanent purge.
    - In-app sharing via Android system share sheet.
-5. **Uploads Queue**: Live background sync processing files, computing SHA-256, encrypting via AES-256-GCM, and uploading with real progress telemetry.
+5. **Uploads Queue**: Live background sync processing files and uploading with real progress telemetry.
 
 ---
 
@@ -81,12 +78,12 @@ flowchart TD
 - **JS Engine**: Hermes Bytecode Engine
 - **State Management**: Zustand 5
 - **Local Database**: `expo-sqlite`
-- **Secure Key Storage**: `expo-secure-store`
+- **Secure Session Storage**: `expo-secure-store`
 - **File System**: `expo-file-system`
 - **File Picking**: `expo-document-picker`, `expo-image-picker`
 - **Telegram Client**: `telegram` (GramJS) with custom Hermes browser-shims
 - **Icons**: `lucide-react-native`
-- **Cryptography**: `crypto-browserify` (AES-256-GCM, PBKDF2, SHA-256)
+- **Runtime Polyfills**: `buffer`, `crypto-browserify` (GramJS dependencies), Hermes shims
 
 ---
 
@@ -102,7 +99,7 @@ flowchart TD
 ```bash
 npm test
 ```
-*Executes 37 unit tests covering LRU eviction, chunking, phone formatting, AES-256-GCM cryptography, mnemonic derivation, and MTProto routing.*
+*Executes 64 unit tests covering LRU eviction, chunking, phone formatting, storage categories, and MTProto routing.*
 
 ### Run Type Check
 ```bash
@@ -121,7 +118,7 @@ The output APK is generated at:
 
 ## 📖 Complete Documentation & Wiki
 
-For deep-dive architectural specifications, security models, Hermes polyfill resolutions, and step-by-step installation guides, see:
+For deep-dive architectural specifications, storage design, Hermes polyfill resolutions, and step-by-step installation guides, see:
 👉 **[WIKI.md](./WIKI.md)**
 
 ---
