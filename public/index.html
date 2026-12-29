@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth antialiased">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudNest — Your Personal Cloud, Powered by Telegram</title>
+  <meta name="description" content="Turn your private Telegram account into an unlimited, offline-first cloud drive for iOS and Android with zero monthly storage fees.">
+  <meta name="theme-color" content="#050507">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230A0A0A'/%3E%3Cpath d='M18.5 18H6.5C4.01 18 2 15.99 2 13.5C2 11.23 3.68 9.35 5.87 9.05C6.59 6.14 9.21 4 12.35 4C15.99 4 18.96 6.89 19.09 10.5C20.75 10.97 22 12.49 22 14.3C22 16.34 20.43 18 18.5 18Z' fill='%234d8eff'/%3E%3C/svg%3E">
+  <meta property="og:title" content="CloudNest — Your Personal Cloud, Powered by Telegram">
+  <meta property="og:description" content="An unlimited, offline-first personal cloud drive for iOS and Android with zero monthly subscriptions.">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#050507',
+            surface: '#0b0d13',
+            card: '#11141d',
+            cloud: {
+              DEFAULT: '#4d8eff',
+              light: '#adc6ff',
+            },
+            amber: {
+              warm: '#ffb786',
+            },
+            ink: {
+              primary: '#f2f4fa',
+              secondary: '#a1a9be',
+              muted: '#6c748a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    html {
+      background-color: #050507;
+      color: #f2f4fa;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      overflow-x: hidden;
+      background-color: #050507;
+    }
+
+    /* Luminous Cloud-Blue Typographic USP Highlight */
+    .usp-ink {
+      background: linear-gradient(135deg, #ffffff 0%, #adc6ff 52%, #4d8eff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Fixed subtle grain */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0.022;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Top & Bottom Progressive Screen Edge Fade + Blur */
+    .screen-fade-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 88px;
+      z-index: 40;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(5, 5, 7, 0.85) 0%, rgba(5, 5, 7, 0.35) 55%, transparent 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
+    }
+
+    .screen-fade-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 96px;
+      z-index: 40;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(5, 5, 7, 0.92) 0%, rgba(5, 5, 7, 0.42) 52%, transparent 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      -webkit-mask-image: linear-gradient(to top, #000 24%, transparent 100%);
+      mask-image: linear-gradient(to top, #000 24%, transparent 100%);
+    }
+
+    /* Edge-faded horizontal ribbon */
+    .edge-fade-x {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+
+    /* Liquid Glass surface — real optical refraction (Chromium) + frosted specular fallback */
+    .liquid-glass {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.04) 45%,
+        rgba(77, 142, 255, 0.10) 100%
+      );
+      backdrop-filter: blur(18px) saturate(185%);
+      -webkit-backdrop-filter: blur(18px) saturate(185%);
+      border-top: 1px solid rgba(255, 255, 255, 0.42);
+      border-left: 1px solid rgba(255, 255, 255, 0.24);
+      border-right: 1px solid rgba(255, 255, 255, 0.10);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
+        0 20px 44px -10px rgba(0, 0, 0, 0.7);
+    }
+
+    @supports (backdrop-filter: url(#liquid-glass-refraction)) {
+      .liquid-glass {
+        backdrop-filter: url(#liquid-glass-refraction) blur(10px) saturate(190%);
+        -webkit-backdrop-filter: url(#liquid-glass-refraction) blur(10px) saturate(190%);
+      }
+    }
+
+    /* Double-bezel hardware enclosure with Liquid Glass specular rim */
+    .bezel-outer {
+      position: relative;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.03) 46%,
+        rgba(77, 142, 255, 0.11) 100%
+      );
+      border-top: 1px solid rgba(255, 255, 255, 0.36);
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
+      border-right: 1px solid rgba(173, 198, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+        0 20px 44px -12px rgba(0, 0, 0, 0.7);
+      padding: 6px;
+      border-radius: 2rem;
+    }
+
+    .bezel-inner {
+      position: relative;
+      background: linear-gradient(155deg, rgba(22, 27, 41, 0.92) 0%, rgba(11, 14, 22, 0.96) 100%);
+      border-radius: calc(2rem - 6px);
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      border-left: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.20),
+        0 24px 48px -12px rgba(0, 0, 0, 0.65);
+      transition: background 300ms var(--ease-out), color 300ms var(--ease-out);
+    }
+
+    /* Specular cursor sheen inside hero app frame */
+    .specular-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 320ms var(--ease-out);
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 30%),
+        rgba(173, 198, 255, 0.13),
+        transparent 65%
+      );
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .bezel-outer:hover .specular-sheen {
+        opacity: 1;
+      }
+    }
+
+    /* Light-mode preview inside Hero App Frame */
+    .bezel-inner[data-theme="light"] {
+      background: linear-gradient(180deg, #f8f9fc 0%, #f2f2f7 100%);
+      color: #0b0d13;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.9),
+        0 24px 48px -12px rgba(0, 0, 0, 0.5);
+    }
+    .bezel-inner[data-theme="light"] .frame-card {
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .bezel-inner[data-theme="light"] .frame-tile {
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .bezel-inner[data-theme="light"] .frame-text-primary { color: #090b10; }
+    .bezel-inner[data-theme="light"] .frame-text-secondary { color: #525866; }
+    .bezel-inner[data-theme="light"] .frame-border { border-color: rgba(0, 0, 0, 0.08); }
+    .bezel-inner[data-theme="light"] .frame-pill-bg {
+      background: rgba(0, 0, 0, 0.05);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Tactile button physics */
+    .btn-tactile {
+      transition: transform 160ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .btn-tactile:active {
+      transform: scale(0.97);
+    }
+
+    .btn-arrow-circle {
+      transition: transform 280ms var(--ease-drawer), background-color 200ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .group:hover .btn-arrow-circle {
+        transform: translate(2px, -1px) scale(1.05);
+      }
+      .card-lift {
+        transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+      }
+      .card-lift:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    /* Flow pulse */
+    @keyframes packetFlow {
+      0% { transform: translateX(-100%); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateX(420%); opacity: 0; }
+    }
+    .packet-dot {
+      animation: packetFlow 2.2s var(--ease-in-out) infinite;
+    }
+    .pipeline-paused .packet-dot {
+      animation-play-state: paused;
+    }
+
+    /* Edge-faded marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 34s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    /* Mobile drawer */
+    .mobile-menu-panel {
+      transition: opacity 280ms var(--ease-drawer), transform 320ms var(--ease-drawer);
+    }
+    .mobile-menu-panel[data-open="false"] {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+    .mobile-menu-panel[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    :focus-visible {
+      outline: 2px solid #4d8eff;
+      outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .packet-dot,
+      .marquee-track {
+        animation: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="selection:bg-cloud/30 selection:text-white">
+  <!-- SVG Optical Refraction Filter for Liquid Glass -->
+  <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+    <filter id="liquid-glass-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="3" result="noise" />
+      <feGaussianBlur in="noise" stdDeviation="3.5" result="smoothNoise" />
+      <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="26" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="screen-fade-top" aria-hidden="true"></div>
+  <div class="screen-fade-bottom" aria-hidden="true"></div>
+
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-cloud focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-obsidian">
+    Skip to main content
+  </a>
+
+  <!-- Floating Liquid-Glass Island Navigation -->
+  <header class="fixed top-0 inset-x-0 z-50 px-4 pt-5 pointer-events-none">
+    <nav aria-label="Primary navigation" class="liquid-glass pointer-events-auto mx-auto max-w-4xl rounded-full px-3 py-2 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-2.5 pl-1.5 pr-2 py-1 rounded-full">
+        <span class="w-8 h-8 rounded-full bg-[#0A0A0A] ring-1 ring-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="cn-grad" x1="3" y1="6" x2="21" y2="18" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#60A5FA"/>
+                <stop offset="100%" stop-color="#1D4ED8"/>
+              </linearGradient>
+            </defs>
+            <path d="M18.5 18H6.5C4.01 18 2 15.99 2 13.5C2 11.23 3.68 9.35 5.87 9.05C6.59 6.14 9.21 4 12.35 4C15.99 4 18.96 6.89 19.09 10.5C20.75 10.97 22 12.49 22 14.3C22 16.34 20.43 18 18.5 18Z" fill="url(#cn-grad)"/>
+            <path d="M12 15.2V9.8M12 9.8L9.6 12.2M12 9.8L14.4 12.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="font-bold tracking-tight text-[15px] text-ink-primary">CloudNest</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-1">
+        <a href="#how-it-works" class="px-3.5 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary rounded-full transition-colors duration-150">How it works</a>
+        <a href="#speed" class="px-3.5 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary rounded-full transition-colors duration-150">Speed</a>
+        <a href="#experience" class="px-3.5 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary rounded-full transition-colors duration-150">Experience</a>
+        <a href="#faq" class="px-3.5 py-2 text-[13px] font-medium text-ink-secondary hover:text-ink-primary rounded-full transition-colors duration-150">FAQ</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="#download" class="group btn-tactile hidden sm:inline-flex items-center gap-2.5 rounded-full bg-cloud text-obsidian pl-4 pr-1.5 py-1.5 text-[13px] font-bold shadow-[0_0_24px_rgba(77,142,255,0.35),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-cloud-light">
+          <span>Get the app</span>
+          <span class="btn-arrow-circle w-7 h-7 rounded-full bg-obsidian/15 flex items-center justify-center" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+
+        <button id="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu" class="md:hidden w-11 h-11 rounded-full bg-white/[0.08] ring-1 ring-white/15 flex flex-col items-center justify-center gap-1.5 btn-tactile">
+          <span id="ham-top" class="w-4 h-[1.5px] bg-ink-primary rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] origin-center"></span>
+          <span id="ham-bot" class="w-4 h-[1.5px] bg-ink-primary rounded-full transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] origin-center"></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Full-Screen Liquid Glass Mobile Overlay -->
+  <div id="mobile-menu" data-open="false" class="mobile-menu-panel fixed inset-0 z-40 bg-[#050507]/85 backdrop-blur-3xl flex flex-col justify-center px-8 md:hidden">
+    <nav aria-label="Mobile navigation" class="flex flex-col gap-6">
+      <a href="#how-it-works" class="mobile-link text-3xl font-bold tracking-tight text-ink-primary">How it works</a>
+      <a href="#speed" class="mobile-link text-3xl font-bold tracking-tight text-ink-primary">Upload speed</a>
+      <a href="#experience" class="mobile-link text-3xl font-bold tracking-tight text-ink-primary">Mobile experience</a>
+      <a href="#faq" class="mobile-link text-3xl font-bold tracking-tight text-ink-primary">FAQ</a>
+      <div class="pt-4">
+        <a href="#download" class="mobile-link group btn-tactile inline-flex items-center gap-3 rounded-full bg-cloud text-obsidian pl-6 pr-2 py-2.5 text-base font-bold shadow-[0_0_28px_rgba(77,142,255,0.35),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-cloud-light">
+          <span>Get CloudNest</span>
+          <span class="btn-arrow-circle w-8 h-8 rounded-full bg-obsidian/15 flex items-center justify-center" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <main id="main-content">
+    <!-- HERO SECTION -->
+    <section id="top" class="relative min-h-[100dvh] pt-32 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-center overflow-hidden">
+      <div id="hero-orb-1" class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full opacity-30" style="background: radial-gradient(circle, rgba(77,142,255,0.42) 0%, rgba(77,142,255,0.05) 55%, transparent 75%); filter: blur(60px);" aria-hidden="true"></div>
+      <div id="hero-orb-2" class="pointer-events-none absolute top-40 right-[8%] w-[360px] h-[360px] rounded-full opacity-20" style="background: radial-gradient(circle, rgba(173,198,255,0.45) 0%, transparent 70%); filter: blur(50px);" aria-hidden="true"></div>
+
+      <div class="relative z-10 mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+        <!-- Left Copy Column -->
+        <div class="lg:col-span-6 flex flex-col items-start">
+          <h1 class="hero-anim text-[2.65rem] sm:text-[3.5rem] lg:text-[4.15rem] font-extrabold tracking-[-0.04em] leading-[1.02] text-ink-primary">
+            <span class="usp-ink">Unlimited</span> personal cloud, powered by your Telegram.
+          </h1>
+
+          <p class="hero-anim mt-6 text-base sm:text-[1.125rem] text-ink-secondary leading-[1.6] max-w-[48ch]">
+            Keep your photos, videos, and documents organized in a <span class="text-ink-primary font-semibold">fast offline-first drive</span> for iOS and Android—stored in your own private Telegram channel with <span class="text-cloud-light font-semibold">zero monthly fees</span>.
+          </p>
+
+          <div class="hero-anim mt-9 flex flex-wrap items-center gap-3.5 w-full sm:w-auto">
+            <a href="#download" class="group btn-tactile w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-3 rounded-full bg-cloud text-obsidian pl-6 pr-2 py-2.5 text-[15px] font-bold shadow-[0_0_40px_rgba(77,142,255,0.36),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-cloud-light">
+              <span>Get the app</span>
+              <span class="btn-arrow-circle w-8 h-8 rounded-full bg-obsidian/15 flex items-center justify-center" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </a>
+
+            <a href="#how-it-works" class="btn-tactile w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-white/[0.05] ring-1 ring-white/15 px-6 py-3 text-[14px] font-semibold text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] hover:bg-white/[0.09]">
+              See how it works
+            </a>
+          </div>
+
+          <div class="hero-anim mt-11 pt-8 border-t border-white/[0.08] grid grid-cols-3 gap-6 w-full max-w-lg">
+            <div>
+              <div class="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] usp-ink">No limits</div>
+              <div class="text-xs text-ink-secondary mt-1 font-medium">Unlimited cloud space</div>
+            </div>
+            <div>
+              <div class="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] usp-ink">Offline ready</div>
+              <div class="text-xs text-ink-secondary mt-1 font-medium">Browse without signal</div>
+            </div>
+            <div>
+              <div class="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] usp-ink">$0 / mo</div>
+              <div class="text-xs text-ink-secondary mt-1 font-medium">No storage plans</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Interactive Liquid-Glass App Frame (Rich Mobile Preview) -->
+        <div class="lg:col-span-6 hero-anim">
+          <div id="hero-bezel" class="bezel-outer max-w-[27rem] mx-auto">
+            <div class="specular-sheen" aria-hidden="true"></div>
+            <div id="hero-frame" data-theme="dark" class="bezel-inner p-4 sm:p-5">
+              <!-- Phone Status & Brand Header -->
+              <div class="flex items-center justify-between text-[11px] font-semibold frame-text-secondary mb-3 px-1">
+                <span>9:41</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span>Private Channel</span>
+                </div>
+                <button id="frame-theme-toggle" type="button" aria-label="Toggle app preview theme" class="frame-pill-bg btn-tactile px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] ring-1 ring-white/10 frame-text-secondary hover:opacity-80">
+                  Light
+                </button>
+              </div>
+
+              <!-- App Header & Tab Strip -->
+              <div class="frame-border flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-white/[0.07]">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-[#0A0A0A] ring-1 ring-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                      <path d="M18.5 18H6.5C4.01 18 2 15.99 2 13.5C2 11.23 3.68 9.35 5.87 9.05C6.59 6.14 9.21 4 12.35 4C15.99 4 18.96 6.89 19.09 10.5C20.75 10.97 22 12.49 22 14.3C22 16.34 20.43 18 18.5 18Z" fill="#4d8eff"/>
+                    </svg>
+                  </span>
+                  <span class="frame-text-primary text-xs font-bold tracking-tight">CloudNest</span>
+                </div>
+
+                <div class="frame-pill-bg inline-flex rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/10" role="tablist" aria-label="App preview tabs">
+                  <button type="button" role="tab" aria-selected="true" data-app-tab="home" class="app-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cloud text-obsidian transition-colors duration-150">Home</button>
+                  <button type="button" role="tab" aria-selected="false" data-app-tab="files" class="app-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold frame-text-secondary transition-colors duration-150">Files</button>
+                  <button type="button" role="tab" aria-selected="false" data-app-tab="queue" class="app-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold frame-text-secondary transition-colors duration-150">Uploads</button>
+                  <button type="button" role="tab" aria-selected="false" data-app-tab="search" class="app-tab-btn px-2.5 py-1 rounded-full text-[11px] font-semibold frame-text-secondary transition-colors duration-150">Search</button>
+                </div>
+              </div>
+
+              <!-- Dynamic Crossfade Panel Container -->
+              <div id="app-panel-stage" class="min-h-[305px]">
+                <!-- Tab Panel 1: Home Dashboard -->
+                <div id="app-panel-home" class="space-y-3.5">
+                  <div class="frame-card rounded-2xl bg-[#141824] ring-1 ring-white/[0.07] p-4">
+                    <div class="flex items-center justify-between text-[11px] frame-text-secondary mb-1">
+                      <span>Personal Cloud</span>
+                      <span class="text-cloud font-semibold">Unlimited</span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                      <div class="frame-text-primary text-[1.75rem] font-extrabold tracking-tight leading-none">23.4 GB</div>
+                      <span class="text-[11px] frame-text-secondary">656 items</span>
+                    </div>
+                    <div class="mt-3 h-2 w-full rounded-full bg-black/20 overflow-hidden flex gap-0.5">
+                      <div class="h-full bg-cloud rounded-l-full" style="width: 63%"></div>
+                      <div class="h-full bg-cloud-light" style="width: 26%"></div>
+                      <div class="h-full bg-amber-warm rounded-r-full" style="width: 11%"></div>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between text-[10px] font-medium frame-text-secondary">
+                      <span>Media 63%</span>
+                      <span>Docs 26%</span>
+                      <span>Archives 11%</span>
+                    </div>
+                  </div>
+
+                  <!-- Quick Recent Strip -->
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="frame-tile flex-1 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] px-3 py-2 flex items-center justify-between">
+                      <div class="min-w-0">
+                        <div class="frame-text-primary text-[11px] font-semibold truncate">Passport_Scan.pdf</div>
+                        <div class="frame-text-secondary text-[10px]">2m ago · Offline</div>
+                      </div>
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 ml-2"></span>
+                    </div>
+                    <div class="frame-tile flex-1 rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] px-3 py-2 flex items-center justify-between">
+                      <div class="min-w-0">
+                        <div class="frame-text-primary text-[11px] font-semibold truncate">Trip_Reel.mp4</div>
+                        <div class="frame-text-secondary text-[10px]">18m ago · Cloud</div>
+                      </div>
+                      <span class="w-1.5 h-1.5 rounded-full bg-cloud shrink-0 ml-2"></span>
+                    </div>
+                  </div>
+
+                  <!-- Clickable Folders Grid -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" data-open-folder="Personal" class="folder-jump btn-tactile frame-tile text-left rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 hover:ring-cloud/40">
+                      <div class="flex items-center justify-between">
+                        <span class="frame-text-primary text-xs font-semibold">Personal</span>
+                        <span class="text-[10px] text-cloud font-semibold">Open</span>
+                      </div>
+                      <div class="frame-text-secondary text-[11px] mt-1">142 items · 8.4 GB</div>
+                    </button>
+                    <button type="button" data-open-folder="Design Work" class="folder-jump btn-tactile frame-tile text-left rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 hover:ring-cloud/40">
+                      <div class="flex items-center justify-between">
+                        <span class="frame-text-primary text-xs font-semibold">Design Work</span>
+                        <span class="text-[10px] text-cloud font-semibold">Open</span>
+                      </div>
+                      <div class="frame-text-secondary text-[11px] mt-1">64 items · 6.1 GB</div>
+                    </button>
+                    <button type="button" data-open-folder="Tax & Legal" class="folder-jump btn-tactile frame-tile text-left rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 hover:ring-cloud/40">
+                      <div class="flex items-center justify-between">
+                        <span class="frame-text-primary text-xs font-semibold">Tax &amp; Legal</span>
+                        <span class="text-[10px] text-cloud font-semibold">Open</span>
+                      </div>
+                      <div class="frame-text-secondary text-[11px] mt-1">38 items · 1.2 GB</div>
+                    </button>
+                    <button type="button" data-open-folder="Saved Media" class="folder-jump btn-tactile frame-tile text-left rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 hover:ring-cloud/40">
+                      <div class="flex items-center justify-between">
+                        <span class="frame-text-primary text-xs font-semibold">Saved Media</span>
+                        <span class="text-[10px] text-cloud font-semibold">Open</span>
+                      </div>
+                      <div class="frame-text-secondary text-[11px] mt-1">412 items · 7.7 GB</div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Tab Panel 2: Folder Browser & Filters -->
+                <div id="app-panel-files" class="hidden space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="text-xs font-semibold frame-text-primary">
+                      <span class="frame-text-secondary">Vault › </span>
+                      <span id="active-folder-name">Personal</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-file-filter="all" class="file-filter-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cloud text-obsidian">All</button>
+                      <button type="button" data-file-filter="offline" class="file-filter-btn px-2 py-0.5 rounded-full text-[10px] font-medium frame-text-secondary">Offline</button>
+                      <button type="button" data-file-filter="starred" class="file-filter-btn px-2 py-0.5 rounded-full text-[10px] font-medium frame-text-secondary">Starred</button>
+                    </div>
+                  </div>
+
+                  <div id="frame-file-list" class="space-y-2">
+                    <div class="frame-file-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-offline="true" data-starred="true">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg bg-cloud/15 text-cloud text-[10px] font-bold flex items-center justify-center shrink-0">PDF</span>
+                        <div class="min-w-0">
+                          <div class="frame-text-primary text-xs font-semibold truncate">Passport_Scan_2026.pdf</div>
+                          <div class="frame-text-secondary text-[10px]">2.4 MB · Available offline</div>
+                        </div>
+                      </div>
+                      <button type="button" class="star-toggle-btn text-amber-warm text-xs px-1.5 py-1 rounded" aria-label="Toggle favorite">★</button>
+                    </div>
+
+                    <div class="frame-file-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-offline="false" data-starred="false">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-bold flex items-center justify-center shrink-0">MOV</span>
+                        <div class="min-w-0">
+                          <div class="frame-text-primary text-xs font-semibold truncate">Kyoto_Autumn_4K.mov</div>
+                          <div class="frame-text-secondary text-[10px]">418 MB · Stored in cloud</div>
+                        </div>
+                      </div>
+                      <button type="button" class="star-toggle-btn frame-text-secondary text-xs px-1.5 py-1 rounded" aria-label="Toggle favorite">☆</button>
+                    </div>
+
+                    <div class="frame-file-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-offline="true" data-starred="true">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg bg-amber-warm/15 text-amber-warm text-[10px] font-bold flex items-center justify-center shrink-0">ZIP</span>
+                        <div class="min-w-0">
+                          <div class="frame-text-primary text-xs font-semibold truncate">Brand_Kit_Assets.zip</div>
+                          <div class="frame-text-secondary text-[10px]">64.2 MB · Available offline</div>
+                        </div>
+                      </div>
+                      <button type="button" class="star-toggle-btn text-amber-warm text-xs px-1.5 py-1 rounded" aria-label="Toggle favorite">★</button>
+                    </div>
+
+                    <div class="frame-file-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-offline="false" data-starred="false">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg bg-cloud-light/15 text-cloud-light text-[10px] font-bold flex items-center justify-center shrink-0">RAW</span>
+                        <div class="min-w-0">
+                          <div class="frame-text-primary text-xs font-semibold truncate">Studio_Portrait_09.dng</div>
+                          <div class="frame-text-secondary text-[10px]">38.5 MB · Stored in cloud</div>
+                        </div>
+                      </div>
+                      <button type="button" class="star-toggle-btn frame-text-secondary text-xs px-1.5 py-1 rounded" aria-label="Toggle favorite">☆</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab Panel 3: Uploads Queue -->
+                <div id="app-panel-queue" class="hidden space-y-3">
+                  <div class="frame-card rounded-2xl bg-[#141824] ring-1 ring-white/[0.07] p-4">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <span class="frame-text-primary text-xs font-semibold truncate">family_trip_4k.mov</span>
+                      <button id="frame-upload-pause" type="button" class="px-2.5 py-0.5 rounded-full bg-cloud/15 text-cloud text-[10px] font-semibold">Pause</button>
+                    </div>
+                    <div id="frame-upload-status" class="frame-text-secondary text-[11px] mb-3">342 MB of 502 MB · 68% · 14s left</div>
+                    <div class="h-1.5 w-full rounded-full bg-black/20 overflow-hidden">
+                      <div id="frame-upload-bar" class="h-full bg-cloud rounded-full transition-all duration-300" style="width: 68%"></div>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between text-[11px] frame-text-secondary">
+                      <span>Parallel upload</span>
+                      <span id="frame-upload-speed">5.2 MB/s</span>
+                    </div>
+                  </div>
+
+                  <div class="frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3.5 flex items-center justify-between">
+                    <div>
+                      <div class="frame-text-primary text-xs font-semibold">annual_budget.xlsx</div>
+                      <div class="frame-text-secondary text-[11px] mt-0.5">2.4 MB · Saved to cloud</div>
+                    </div>
+                    <span class="text-[11px] text-emerald-500 font-semibold">Done</span>
+                  </div>
+
+                  <div class="frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3.5 flex items-center justify-between">
+                    <div>
+                      <div class="frame-text-primary text-xs font-semibold">summer_photos.zip</div>
+                      <div class="frame-text-secondary text-[11px] mt-0.5">184 MB · Saved to cloud</div>
+                    </div>
+                    <span class="text-[11px] text-emerald-500 font-semibold">Done</span>
+                  </div>
+                </div>
+
+                <!-- Tab Panel 4: Live Search -->
+                <div id="app-panel-search" class="hidden space-y-3">
+                  <div class="frame-card rounded-full bg-[#141824] ring-1 ring-white/10 px-3.5 py-2 flex items-center justify-between gap-2">
+                    <input id="frame-search-input" type="text" value="budget" aria-label="Search preview files" placeholder="Search your files..." class="bg-transparent text-xs frame-text-primary placeholder:opacity-50 w-full focus:outline-none">
+                    <span id="frame-search-count" class="text-[10px] text-cloud font-semibold shrink-0">2 matches</span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-search-chip="budget" class="search-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/[0.05] frame-text-secondary hover:text-cloud">budget</button>
+                    <button type="button" data-search-chip="passport" class="search-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/[0.05] frame-text-secondary hover:text-cloud">passport</button>
+                    <button type="button" data-search-chip="kyoto" class="search-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/[0.05] frame-text-secondary hover:text-cloud">kyoto</button>
+                    <button type="button" data-search-chip="" class="search-chip-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/[0.05] frame-text-secondary hover:text-cloud">All</button>
+                  </div>
+
+                  <div id="frame-search-results" class="space-y-2">
+                    <div class="search-result-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-name="annual_budget_2026.xlsx">
+                      <div>
+                        <div class="frame-text-primary text-xs font-semibold">annual_budget_2026.xlsx</div>
+                        <div class="frame-text-secondary text-[10px] mt-0.5">Tax &amp; Legal · 1.8 MB</div>
+                      </div>
+                      <span class="text-[10px] frame-text-secondary font-medium">Offline</span>
+                    </div>
+                    <div class="search-result-row frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-name="annual_budget_notes.pdf">
+                      <div>
+                        <div class="frame-text-primary text-xs font-semibold">annual_budget_notes.pdf</div>
+                        <div class="frame-text-secondary text-[10px] mt-0.5">Personal · 4.2 MB</div>
+                      </div>
+                      <span class="text-[10px] text-cloud font-medium">In cloud</span>
+                    </div>
+                    <div class="search-result-row hidden frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-name="passport_scan_2026.pdf">
+                      <div>
+                        <div class="frame-text-primary text-xs font-semibold">Passport_Scan_2026.pdf</div>
+                        <div class="frame-text-secondary text-[10px] mt-0.5">Personal · 2.4 MB</div>
+                      </div>
+                      <span class="text-[10px] frame-text-secondary font-medium">Offline</span>
+                    </div>
+                    <div class="search-result-row hidden frame-tile rounded-xl bg-white/[0.03] ring-1 ring-white/[0.06] p-3 flex items-center justify-between" data-name="kyoto_autumn_4k.mov">
+                      <div>
+                        <div class="frame-text-primary text-xs font-semibold">Kyoto_Autumn_4K.mov</div>
+                        <div class="frame-text-secondary text-[10px] mt-0.5">Saved Media · 418 MB</div>
+                      </div>
+                      <span class="text-[10px] text-cloud font-medium">In cloud</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Status Bar -->
+              <div class="frame-border mt-4 pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11px] frame-text-secondary">
+                <span>Offline cache: 184 MB used</span>
+                <span>Face ID Protected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edge-Faded Capabilities Strip -->
+      <div class="relative z-10 mt-16 sm:mt-20 mx-auto max-w-6xl w-full edge-fade-x marquee-wrap overflow-hidden py-3">
+        <div class="marquee-track text-xs font-medium text-ink-muted flex items-center gap-12">
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-cloud"></span>Unlimited cloud space</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-cloud-light"></span>Fast large-file uploads</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Instant offline search</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-warm"></span>Smart storage cleanup</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-cloud"></span>Face ID &amp; fingerprint lock</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-cloud-light"></span>Automatic device restore</span>
+          <span class="flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Zero monthly fees</span>
+          <!-- Duplicate for seamless loop -->
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud"></span>Unlimited cloud space</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud-light"></span>Fast large-file uploads</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Instant offline search</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-amber-warm"></span>Smart storage cleanup</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud"></span>Face ID &amp; fingerprint lock</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud-light"></span>Automatic device restore</span>
+          <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Zero monthly fees</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS (ASYMMETRICAL BENTO) -->
+    <section id="how-it-works" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+      <div class="mx-auto max-w-6xl">
+        <div class="reveal-group max-w-2xl mb-14">
+          <h2 class="text-3xl sm:text-4xl lg:text-[3.1rem] font-extrabold tracking-[-0.035em] leading-[1.08] text-ink-primary">
+            <span class="usp-ink">No middleman servers.</span> Just your phone and your Telegram.
+          </h2>
+          <p class="mt-4 text-base sm:text-lg text-ink-secondary leading-[1.6] max-w-[54ch]">
+            Files travel straight from your phone to a private channel on your Telegram account, while your folders stay indexed on your device for instant browsing.
+          </p>
+        </div>
+
+        <div class="reveal-group grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div class="md:col-span-7 bezel-outer card-lift">
+            <div class="bezel-inner h-full p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <h3 class="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-ink-primary">
+                  Private channel storage that follows you everywhere
+                </h3>
+                <p class="mt-3.5 text-sm sm:text-base text-ink-secondary leading-[1.65] max-w-xl">
+                  CloudNest sets up a private storage channel on your own Telegram account. Switch phones or reinstall the app anytime—sign back in and your entire folder library restores automatically.
+                </p>
+              </div>
+              <div class="mt-8 pt-6 border-t border-white/[0.07] grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <div class="text-ink-primary font-semibold text-sm">Direct upload</div>
+                  <div class="text-ink-muted mt-0.5">No third-party servers</div>
+                </div>
+                <div>
+                  <div class="text-ink-primary font-semibold text-sm">Auto retry</div>
+                  <div class="text-ink-muted mt-0.5">Resumes dropped transfers</div>
+                </div>
+                <div>
+                  <div class="text-ink-primary font-semibold text-sm">Multi-device</div>
+                  <div class="text-ink-muted mt-0.5">Restores on new phones</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-5 flex flex-col gap-6">
+            <div class="bezel-outer card-lift flex-1">
+              <div class="bezel-inner h-full p-7">
+                <h3 class="text-xl font-bold tracking-tight text-ink-primary">Instant offline browsing</h3>
+                <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                  Open folders, filter by file type, star favorites, and search your whole library even when you are in airplane mode.
+                </p>
+              </div>
+            </div>
+
+            <div class="bezel-outer card-lift flex-1">
+              <div class="bezel-inner h-full p-7">
+                <h3 class="text-xl font-bold tracking-tight text-ink-primary">Smart local cache &amp; Face ID</h3>
+                <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                  Recent files stay ready on your phone while older downloads clear automatically to save space—all behind your device biometrics.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSFER SPEED SIMULATOR -->
+    <section id="speed" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+      <div class="mx-auto max-w-6xl">
+        <div class="reveal-group flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div class="max-w-2xl">
+            <h2 class="text-3xl sm:text-4xl lg:text-[3.1rem] font-extrabold tracking-[-0.035em] leading-[1.08] text-ink-primary">
+              Built for <span class="usp-ink">full-resolution videos</span> and large archives.
+            </h2>
+          </div>
+
+          <button id="pipeline-toggle" type="button" class="btn-tactile self-start md:self-auto rounded-full bg-white/[0.05] ring-1 ring-white/10 px-4 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.1]">
+            Pause motion
+          </button>
+        </div>
+
+        <div id="pipeline-box" class="reveal-group bezel-outer">
+          <div class="bezel-inner p-6 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-white/[0.07]">
+              <div class="text-sm font-medium text-ink-secondary">See how CloudNest adapts to file size:</div>
+              <div class="flex flex-wrap gap-2" role="group" aria-label="File size presets">
+                <button type="button" data-preset="small" class="preset-btn btn-tactile px-4 py-2 rounded-full text-xs font-medium bg-white/[0.04] ring-1 ring-white/10 text-ink-secondary hover:text-ink-primary">Photos &amp; Docs</button>
+                <button type="button" data-preset="medium" class="preset-btn btn-tactile px-4 py-2 rounded-full text-xs font-semibold bg-cloud text-obsidian">HD Videos</button>
+                <button type="button" data-preset="large" class="preset-btn btn-tactile px-4 py-2 rounded-full text-xs font-medium bg-white/[0.04] ring-1 ring-white/10 text-ink-secondary hover:text-ink-primary">Large Archives</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+              <div class="rounded-2xl bg-[#131722] ring-1 ring-white/[0.07] p-5">
+                <div class="text-xs font-medium text-ink-muted">1. Prepare</div>
+                <div class="text-lg font-bold text-ink-primary mt-1">Splits files cleanly</div>
+                <p class="text-xs text-ink-secondary mt-2 leading-[1.6]">
+                  Large files are divided into small parts right on your phone so transfers stay fast without draining memory.
+                </p>
+              </div>
+
+              <div class="rounded-2xl bg-[#131722] ring-1 ring-cloud/30 p-5 relative overflow-hidden">
+                <div class="text-xs font-medium text-cloud-light">2. Stream</div>
+                <div class="text-lg font-bold text-ink-primary mt-1" id="preset-title">Balanced parallel lanes</div>
+                <div class="mt-4 space-y-2" aria-hidden="true">
+                  <div class="h-1.5 rounded-full bg-white/[0.06] overflow-hidden relative">
+                    <div class="packet-dot absolute inset-y-0 left-0 w-16 rounded-full bg-cloud"></div>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-white/[0.06] overflow-hidden relative">
+                    <div class="packet-dot absolute inset-y-0 left-0 w-16 rounded-full bg-cloud-light" style="animation-delay: 0.7s;"></div>
+                  </div>
+                </div>
+                <div class="mt-3 text-xs text-ink-muted" id="preset-meta">Uploads 2 videos at once with 4 parallel lanes each</div>
+              </div>
+
+              <div class="rounded-2xl bg-[#131722] ring-1 ring-white/[0.07] p-5">
+                <div class="text-xs font-medium text-emerald-400">3. Organize</div>
+                <div class="text-lg font-bold text-ink-primary mt-1">Ready everywhere</div>
+                <p class="text-xs text-ink-secondary mt-2 leading-[1.6]">
+                  Saved in your private Telegram channel and indexed on your phone for instant previews whenever you need it.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOBILE EXPERIENCE SECTION -->
+    <section id="experience" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+      <div class="mx-auto max-w-6xl">
+        <div class="reveal-group max-w-2xl mb-14">
+          <h2 class="text-3xl sm:text-4xl lg:text-[3.1rem] font-extrabold tracking-[-0.035em] leading-[1.08] text-ink-primary">
+            Every file type, previewed and organized natively.
+          </h2>
+        </div>
+
+        <div class="reveal-group grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bezel-outer card-lift">
+            <div class="bezel-inner h-full p-6">
+              <h3 class="text-lg font-bold text-ink-primary">Built-in media player</h3>
+              <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                Watch videos, listen to voice notes and audio, and save photos straight to your camera roll.
+              </p>
+            </div>
+          </div>
+
+          <div class="bezel-outer card-lift">
+            <div class="bezel-inner h-full p-6">
+              <h3 class="text-lg font-bold text-ink-primary">Document &amp; code viewer</h3>
+              <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                Read PDFs, spreadsheets, notes, and source files inside the app or share them in one tap.
+              </p>
+            </div>
+          </div>
+
+          <div class="bezel-outer card-lift">
+            <div class="bezel-inner h-full p-6">
+              <h3 class="text-lg font-bold text-ink-primary">30-day safety trash</h3>
+              <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                Recover deleted files within 30 days, or permanently remove them from your Telegram channel anytime.
+              </p>
+            </div>
+          </div>
+
+          <div class="bezel-outer card-lift">
+            <div class="bezel-inner h-full p-6">
+              <h3 class="text-lg font-bold text-ink-primary">Dark &amp; light modes</h3>
+              <p class="mt-2.5 text-sm text-ink-secondary leading-[1.6]">
+                Clean, high-contrast themes tuned for late-night reading and bright outdoor visibility.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+      <div class="mx-auto max-w-4xl">
+        <div class="reveal-group mb-12">
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-ink-primary">
+            Common questions
+          </h2>
+        </div>
+
+        <div class="reveal-group space-y-4">
+          <details class="bezel-outer group" open>
+            <summary class="bezel-inner p-6 cursor-pointer list-none flex items-center justify-between gap-4">
+              <span class="text-base font-semibold text-ink-primary">Where are my files stored?</span>
+              <span class="text-sm font-medium text-cloud-light shrink-0">+</span>
+            </summary>
+            <div class="px-6 pb-6 pt-1 text-sm text-ink-secondary leading-[1.65]">
+              Your files are uploaded directly to a private channel on your own Telegram account. CloudNest does not run storage servers or hold copies of your files.
+            </div>
+          </details>
+
+          <details class="bezel-outer group">
+            <summary class="bezel-inner p-6 cursor-pointer list-none flex items-center justify-between gap-4">
+              <span class="text-base font-semibold text-ink-primary">What happens if I get a new phone?</span>
+              <span class="text-sm font-medium text-cloud-light shrink-0">+</span>
+            </summary>
+            <div class="px-6 pb-6 pt-1 text-sm text-ink-secondary leading-[1.65]">
+              Just sign in with your Telegram phone number. CloudNest automatically finds your CloudNest channels and restores your folders and files.
+            </div>
+          </details>
+
+          <details class="bezel-outer group">
+            <summary class="bezel-inner p-6 cursor-pointer list-none flex items-center justify-between gap-4">
+              <span class="text-base font-semibold text-ink-primary">Can I browse my files offline?</span>
+              <span class="text-sm font-medium text-cloud-light shrink-0">+</span>
+            </summary>
+            <div class="px-6 pb-6 pt-1 text-sm text-ink-secondary leading-[1.65]">
+              Yes. Your folder structure and search index stay on your phone, and recently opened files remain cached locally for instant viewing without signal.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section id="download" class="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06]">
+      <div class="reveal-group mx-auto max-w-5xl bezel-outer">
+        <div class="bezel-inner p-8 sm:p-14 text-center flex flex-col items-center">
+          <h2 class="text-3xl sm:text-5xl font-extrabold tracking-[-0.035em] leading-[1.08] text-ink-primary max-w-2xl">
+            Stop paying for cloud storage <span class="usp-ink">you already have.</span>
+          </h2>
+          <p class="mt-4 text-base sm:text-lg text-ink-secondary max-w-xl leading-[1.6]">
+            Connect your Telegram account in seconds and organize every file from one fast mobile app.
+          </p>
+          <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+            <a href="https://github.com/NamanjainAkt/CLoudNest" target="_blank" rel="noopener noreferrer" class="group btn-tactile inline-flex items-center gap-3 rounded-full bg-ink-primary text-obsidian pl-6 pr-2 py-2.5 text-[15px] font-bold hover:bg-white">
+              <span>View on GitHub</span>
+              <span class="btn-arrow-circle w-8 h-8 rounded-full bg-obsidian/10 flex items-center justify-center" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </a>
+            <a href="privacy-policy.html" class="btn-tactile rounded-full bg-white/[0.04] ring-1 ring-white/10 px-6 py-3 text-[14px] font-semibold text-ink-primary hover:bg-white/[0.08]">
+              Privacy Policy
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative border-t border-white/[0.06] pt-12 pb-8 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <div class="mx-auto max-w-6xl">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
+        <div class="flex items-center gap-2.5">
+          <span class="font-semibold text-ink-secondary">CloudNest</span>
+          <span>Personal cloud powered by Telegram</span>
+        </div>
+        <div class="flex items-center gap-6">
+          <a href="privacy-policy.html" class="hover:text-ink-primary transition-colors duration-150">Privacy Policy</a>
+          <a href="https://github.com/NamanjainAkt/CLoudNest" target="_blank" rel="noopener noreferrer" class="hover:text-ink-primary transition-colors duration-150">GitHub</a>
+        </div>
+      </div>
+
+      <!-- Oversized Faded Wordmark -->
+      <div class="mt-10 sm:mt-14 select-none pointer-events-none flex justify-center" aria-hidden="true">
+        <span class="font-extrabold tracking-[-0.055em] leading-[0.86] text-center whitespace-nowrap"
+          style="
+            font-size: clamp(4.25rem, 17vw, 14.5rem);
+            background: linear-gradient(180deg, rgba(173, 198, 255, 0.42) 0%, rgba(77, 142, 255, 0.18) 52%, rgba(5, 5, 7, 0) 96%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            -webkit-mask-image: linear-gradient(to bottom, #000 15%, transparent 96%);
+            mask-image: linear-gradient(to bottom, #000 15%, transparent 96%);
+          ">
+          CloudNest
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (window.gsap && !reducedMotion) {
+        gsap.registerPlugin(ScrollTrigger);
+
+        gsap.from('.hero-anim', {
+          y: 18,
+          opacity: 0,
+          filter: 'blur(8px)',
+          duration: 0.72,
+          stagger: 0.065,
+          ease: 'power3.out',
+          clearProps: 'filter,transform'
+        });
+
+        gsap.to('#hero-orb-1', {
+          y: 70,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#top',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1.2
+          }
+        });
+
+        gsap.utils.toArray('.reveal-group').forEach((el) => {
+          gsap.from(el, {
+            y: 20,
+            opacity: 0,
+            filter: 'blur(6px)',
+            duration: 0.65,
+            ease: 'power3.out',
+            clearProps: 'filter,transform',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 84%',
+              once: true
+            }
+          });
+        });
+
+        const bezel = document.getElementById('hero-bezel');
+        if (bezel && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          const setX = gsap.quickTo(bezel, '--mx', { duration: 0.45, ease: 'power3.out', unit: '%' });
+          const setY = gsap.quickTo(bezel, '--my', { duration: 0.45, ease: 'power3.out', unit: '%' });
+          bezel.addEventListener('pointermove', (e) => {
+            const rect = bezel.getBoundingClientRect();
+            setX(((e.clientX - rect.left) / rect.width) * 100);
+            setY(((e.clientY - rect.top) / rect.height) * 100);
+          });
+        }
+      }
+
+      const toggleBtn = document.getElementById('menu-toggle');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const hamTop = document.getElementById('ham-top');
+      const hamBot = document.getElementById('ham-bot');
+      const mobileLinks = document.querySelectorAll('.mobile-link');
+
+      function setMenu(open) {
+        mobileMenu.setAttribute('data-open', String(open));
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          hamTop.style.transform = 'translateY(3.75px) rotate(45deg)';
+          hamBot.style.transform = 'translateY(-3.75px) rotate(-45deg)';
+        } else {
+          hamTop.style.transform = 'translateY(0) rotate(0deg)';
+          hamBot.style.transform = 'translateY(0) rotate(0deg)';
+        }
+      }
+
+      if (toggleBtn && mobileMenu) {
+        toggleBtn.addEventListener('click', () => {
+          const isOpen = mobileMenu.getAttribute('data-open') === 'true';
+          setMenu(!isOpen);
+        });
+        mobileLinks.forEach((link) => {
+          link.addEventListener('click', () => setMenu(false));
+        });
+      }
+
+      const tabBtns = document.querySelectorAll('.app-tab-btn');
+      const panels = {
+        home: document.getElementById('app-panel-home'),
+        files: document.getElementById('app-panel-files'),
+        queue: document.getElementById('app-panel-queue'),
+        search: document.getElementById('app-panel-search'),
+      };
+      let activeTab = 'home';
+
+      function switchAppTab(target) {
+        if (!target || target === activeTab) return;
+        activeTab = target;
+
+        tabBtns.forEach((b) => {
+          const active = b.getAttribute('data-app-tab') === target;
+          b.setAttribute('aria-selected', String(active));
+          b.classList.toggle('bg-cloud', active);
+          b.classList.toggle('text-obsidian', active);
+          b.classList.toggle('frame-text-secondary', !active);
+        });
+
+        Object.keys(panels).forEach((key) => {
+          const panel = panels[key];
+          if (!panel) return;
+          const show = key === target;
+          panel.classList.toggle('hidden', !show);
+          if (show && window.gsap && !reducedMotion) {
+            gsap.fromTo(panel,
+              { opacity: 0, y: 6, filter: 'blur(4px)' },
+              { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.24, ease: 'power2.out', clearProps: 'filter,transform' }
+            );
+          }
+        });
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchAppTab(btn.getAttribute('data-app-tab')));
+      });
+
+      // Folder cards jump into Files tab
+      const activeFolderName = document.getElementById('active-folder-name');
+      document.querySelectorAll('.folder-jump').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-open-folder');
+          if (name && activeFolderName) activeFolderName.textContent = name;
+          switchAppTab('files');
+        });
+      });
+
+      // File filter pills inside Files tab
+      const fileFilterBtns = document.querySelectorAll('.file-filter-btn');
+      const fileRows = document.querySelectorAll('.frame-file-row');
+      fileFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.getAttribute('data-file-filter');
+          fileFilterBtns.forEach((b) => {
+            const active = b.getAttribute('data-file-filter') === filter;
+            b.classList.toggle('bg-cloud', active);
+            b.classList.toggle('text-obsidian', active);
+            b.classList.toggle('font-semibold', active);
+            b.classList.toggle('frame-text-secondary', !active);
+          });
+          fileRows.forEach((row) => {
+            const isOffline = row.getAttribute('data-offline') === 'true';
+            const isStarred = row.getAttribute('data-starred') === 'true';
+            const show = filter === 'all' || (filter === 'offline' && isOffline) || (filter === 'starred' && isStarred);
+            row.classList.toggle('hidden', !show);
+          });
+        });
+      });
+
+      // Interactive star toggle on file rows
+      document.querySelectorAll('.star-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('.frame-file-row');
+          const starred = row.getAttribute('data-starred') === 'true';
+          row.setAttribute('data-starred', String(!starred));
+          btn.textContent = starred ? '☆' : '★';
+          btn.classList.toggle('text-amber-warm', !starred);
+          btn.classList.toggle('frame-text-secondary', starred);
+        });
+      });
+
+      // Interactive upload pause/resume inside Uploads tab
+      const uploadPauseBtn = document.getElementById('frame-upload-pause');
+      const uploadStatus = document.getElementById('frame-upload-status');
+      const uploadSpeed = document.getElementById('frame-upload-speed');
+      if (uploadPauseBtn) {
+        let uploadPaused = false;
+        uploadPauseBtn.addEventListener('click', () => {
+          uploadPaused = !uploadPaused;
+          uploadPauseBtn.textContent = uploadPaused ? 'Resume' : 'Pause';
+          uploadStatus.textContent = uploadPaused ? '342 MB of 502 MB · Paused' : '342 MB of 502 MB · 68% · 14s left';
+          uploadSpeed.textContent = uploadPaused ? '0 MB/s' : '5.2 MB/s';
+        });
+      }
+
+      // Live search inside Search tab
+      const searchInput = document.getElementById('frame-search-input');
+      const searchCount = document.getElementById('frame-search-count');
+      const searchRows = document.querySelectorAll('.search-result-row');
+      function runFrameSearch(query) {
+        const q = (query || '').trim().toLowerCase();
+        let matches = 0;
+        searchRows.forEach((row) => {
+          const name = (row.getAttribute('data-name') || '').toLowerCase();
+          const show = !q || name.includes(q);
+          row.classList.toggle('hidden', !show);
+          if (show) matches++;
+        });
+        if (searchCount) searchCount.textContent = `${matches} ${matches === 1 ? 'match' : 'matches'}`;
+      }
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => runFrameSearch(e.target.value));
+        document.querySelectorAll('.search-chip-btn').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const val = chip.getAttribute('data-search-chip') || '';
+            searchInput.value = val;
+            runFrameSearch(val);
+          });
+        });
+      }
+
+      const themeToggle = document.getElementById('frame-theme-toggle');
+      const heroFrame = document.getElementById('hero-frame');
+      if (themeToggle && heroFrame) {
+        themeToggle.addEventListener('click', () => {
+          const isDark = heroFrame.getAttribute('data-theme') === 'dark';
+          heroFrame.setAttribute('data-theme', isDark ? 'light' : 'dark');
+          themeToggle.textContent = isDark ? 'Dark' : 'Light';
+        });
+      }
+
+      const presets = {
+        small: {
+          title: 'Up to 6 files at once',
+          meta: 'Uploads photos and documents simultaneously in seconds',
+        },
+        medium: {
+          title: 'Balanced parallel lanes',
+          meta: 'Uploads 2 videos at once with 4 parallel lanes each',
+        },
+        large: {
+          title: 'Full-speed single stream',
+          meta: 'Dedicates 8 parallel lanes to finish gigabyte archives faster',
+        },
+      };
+
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      const presetTitle = document.getElementById('preset-title');
+      const presetMeta = document.getElementById('preset-meta');
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const data = presets[key];
+          if (!data) return;
+
+          if (window.gsap && !reducedMotion) {
+            gsap.fromTo([presetTitle, presetMeta],
+              { opacity: 0.35, filter: 'blur(3px)' },
+              { opacity: 1, filter: 'blur(0px)', duration: 0.22, ease: 'power2.out', clearProps: 'filter' }
+            );
+          }
+
+          presetTitle.textContent = data.title;
+          presetMeta.textContent = data.meta;
+          presetBtns.forEach((b) => {
+            const active = b.getAttribute('data-preset') === key;
+            b.classList.toggle('bg-cloud', active);
+            b.classList.toggle('text-obsidian', active);
+            b.classList.toggle('font-semibold', active);
+            b.classList.toggle('bg-white/[0.04]', !active);
+            b.classList.toggle('ring-1', !active);
+            b.classList.toggle('ring-white/10', !active);
+            b.classList.toggle('text-ink-secondary', !active);
+          });
+        });
+      });
+
+      const pipeToggle = document.getElementById('pipeline-toggle');
+      const pipeBox = document.getElementById('pipeline-box');
+      if (pipeToggle && pipeBox) {
+        pipeToggle.addEventListener('click', () => {
+          const paused = pipeBox.classList.toggle('pipeline-paused');
+          pipeToggle.textContent = paused ? 'Resume motion' : 'Pause motion';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
