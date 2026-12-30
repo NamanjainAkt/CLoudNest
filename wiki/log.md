@@ -84,3 +84,19 @@
 - Deleted the outdated security wiki page; `wiki/index.md` and `wiki/known-gaps.md` now describe only current storage behavior (files sent as-is to the private Telegram channel, metadata in SQLite, session/preferences in SecureStore, biometric app lock).
 - Replaced stale test counts with verified `npm run test` result: **64/64 passing** across 8 test files (`cacheManager`, `chunking`, `countries`, `crypto`, `models`, `mtproto`, `storage`, `theme`).
 - Kept `WIKI.md` and `docs/WIKI.md` byte-identical; verified no stale terms remain except unavoidable source identifiers noted in `known-gaps.md`.
+
+## [2026-12-30] Post-hero USP promo video embedded on landing page
+
+- Rendered approved HyperFrames composition `cloudnest-usps-video/` to `public/cloudnest-usps.mp4` (28.0s, 1920x1080 30fps H.264 + AAC stereo, 13.0 MB).
+- Inserted `#product-video` after the hero/capabilities strip in `public/index.html` without removing any existing sections; added top/bottom gradient fade + backdrop blur (`6px`/`8px`), edge fades, and blurred ambient glow.
+- Muted autoplay with sound on/off (`#promo-sound-toggle`), pause/play (`#promo-play-toggle`), `volumechange`/`play`/`pause` state sync, and reduced-motion guard.
+- Verified desktop (1440x900) and mobile (390x844) in Chrome DevTools: autoplay, sound toggle, pause toggle, fades/blur, 44px+ touch targets, no overflow.
+- Pages touched: `sources/landing-page.md`, `index.md`, `log.md`.
+
+## [2026-12-30] Promo autoplay fixed + blur removed
+
+- Root cause of "not playing": `<source src="/cloudnest-usps.mp4">` resolved to `http://127.0.0.1:3773/cloudnest-usps.mp4` on the workspace asset proxy, which returned `text/html` SPA fallback (`networkState=3`, `readyState=0`, no playback). Changed to relative `cloudnest-usps.mp4` (200 `video/mp4` under proxy and static root).
+- Removed all blur effects hiding video content: `filter: blur(70px)` glow divs, `backdrop-filter` blur (`6px`/`8px`) on top/bottom fades, and side fades. Kept softened top/bottom gradient fades (12% / 14%).
+- Removed `prefers-reduced-motion` autoplay guard; added `loadedmetadata` retry and visible `console.warn` on play rejection instead of silent catch.
+- Verified on both proxy and static-root URLs: muted autoplay (`readyState=4`, `currentTime` advancing), sound on/off, pause/play, zero blurred elements in `#product-video`, 44px+ touch targets, no horizontal overflow, no autoplay console warnings.
+- Pages touched: `sources/landing-page.md`, `log.md`.

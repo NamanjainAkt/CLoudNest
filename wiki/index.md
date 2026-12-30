@@ -14,6 +14,7 @@
 | [testing-build](testing-build.md) | Test inventory (64/64 pass), lint, build configs, shims, APK artifacts | `__tests__/`, `package.json`, `app.json`, `eas.json`, `metro.config.js` |
 | [play-compliance](play-compliance.md) | Play Console Data safety declaration + submitted answers, code evidence per answer, release blockers | `services/telegram/gramjsClient.ts`, `store/useVaultStore.ts`, Play Console |
 | [known-gaps](known-gaps.md) | Consolidated P0/P1 defects + doc-maintenance backlog | all of the above |
+| [sources/landing-page](sources/landing-page.md) | Static marketing page, post-hero USP video embed, fade/blur container, sound & pause controls | `public/index.html`, `public/cloudnest-usps.mp4`, `cloudnest-usps-video/` |
 
 ## Canonical specs (read-only pointers, not wiki-owned)
 

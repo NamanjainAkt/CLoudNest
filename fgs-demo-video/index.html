@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Space Grotesk"; font-weight: 400; src: url("fonts/space-grotesk.woff2"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("fonts/space-grotesk.woff2"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("fonts/space-grotesk.woff2"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0; width: 1920px; height: 1080px;
+        overflow: hidden; background: #12131a;
+      }
+      #root { position: relative; width: 1920px; height: 1080px; }
+      .scene {
+        position: absolute; top: 0; left: 0;
+        width: 1920px; height: 1080px; overflow: hidden;
+        background-color: #12131a;
+      }
+      #scene1 { z-index: 1; }
+      #scene2, #scene3, #scene4, #scene5 { z-index: 2; opacity: 0; }
+      #scene3 { z-index: 3; }
+      #scene4 { z-index: 4; }
+      #scene5 { z-index: 5; }
+      .scene-content {
+        display: flex; width: 100%; height: 100%;
+        padding: 90px 110px; gap: 60px; box-sizing: border-box;
+        position: relative;
+      }
+      .col-text { flex: 1.15; display: flex; flex-direction: column; justify-content: center; gap: 30px; min-width: 0; }
+      .col-phone { flex: 0.85; display: flex; align-items: center; justify-content: center; min-width: 0; }
+      .kicker {
+        font-family: "JetBrains Mono", monospace; font-size: 24px; font-weight: 700;
+        letter-spacing: 0.18em; color: #adc6ff;
+        display: flex; align-items: center; gap: 16px;
+      }
+      .kicker::before { content: ""; width: 18px; height: 18px; background: #4d8eff; display: inline-block; }
+      .headline {
+        font-family: "Space Grotesk", sans-serif; font-weight: 700;
+        font-size: 92px; line-height: 1.04; letter-spacing: -0.03em;
+        color: #e3e1ec; max-width: 1000px;
+      }
+      .headline .accent { color: #adc6ff; }
+      .body {
+        font-family: "Space Grotesk", sans-serif; font-weight: 400;
+        font-size: 32px; line-height: 1.5; color: #c2c6d6; max-width: 920px;
+      }
+      .mono-data {
+        font-family: "JetBrains Mono", monospace; font-size: 24px;
+        color: #adc6ff; font-variant-numeric: tabular-nums; line-height: 1.7;
+      }
+      .pills { display: flex; gap: 18px; flex-wrap: wrap; }
+      .pill {
+        font-family: "JetBrains Mono", monospace; font-size: 21px; font-weight: 700;
+        color: #e3e1ec; border: 2px solid #424754; border-radius: 9999px;
+        padding: 12px 26px; background: #1e1f26;
+      }
+      .pill.hot { border-color: #4d8eff; color: #adc6ff; }
+      .glow {
+        position: absolute; width: 1100px; height: 1100px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(77,142,255,0.22) 0%, rgba(77,142,255,0) 62%);
+      }
+      .dots {
+        position: absolute; inset: 0;
+        background-image: radial-gradient(circle, rgba(173,198,255,0.14) 1.5px, rgba(0,0,0,0) 1.7px);
+        background-size: 52px 52px;
+      }
+      .ghost {
+        position: absolute; font-family: "Space Grotesk", sans-serif; font-weight: 700;
+        font-size: 340px; line-height: 1; letter-spacing: -0.04em;
+        color: #adc6ff; opacity: 0.16; white-space: nowrap;
+      }
+      .bug {
+        position: absolute; top: 48px; left: 110px;
+        font-family: "JetBrains Mono", monospace; font-size: 21px;
+        letter-spacing: 0.14em; color: #9397a5;
+      }
+      .slate {
+        position: absolute; bottom: 44px; right: 110px;
+        font-family: "JetBrains Mono", monospace; font-size: 21px;
+        letter-spacing: 0.14em; color: #9397a5; font-variant-numeric: tabular-nums;
+      }
+      .rule { height: 3px; background: #4d8eff; width: 220px; }
+      .phone {
+        width: 500px; height: 889px; border-radius: 54px; overflow: hidden;
+        border: 3px solid #424754; background: #0d0e15; position: relative;
+        box-shadow: 0 0 120px rgba(77,142,255,0.25), 0 30px 80px rgba(0,0,0,0.55);
+      }
+      .phone img.shot { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .check-row {
+        display: flex; align-items: center; gap: 22px;
+        font-family: "Space Grotesk", sans-serif; font-size: 30px; color: #e3e1ec;
+      }
+      .check-dot {
+        width: 44px; height: 44px; border-radius: 50%; background: #1e1f26;
+        border: 2px solid #4d8eff; color: #adc6ff;
+        display: flex; align-items: center; justify-content: center;
+        font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 700;
+        flex: none;
+      }
+      .notif {
+        position: absolute; top: 96px; left: 32px; right: 32px;
+        background: #1e1f26; border: 2px solid #424754; border-radius: 28px;
+        padding: 26px 28px; display: flex; flex-direction: column; gap: 14px;
+        box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+      }
+      .notif-top { display: flex; align-items: center; gap: 18px; }
+      .notif-icon { width: 64px; height: 64px; border-radius: 16px; flex: none; }
+      .notif-app { font-family: "JetBrains Mono", monospace; font-size: 21px; color: #9397a5; letter-spacing: 0.06em; }
+      .notif-title { font-family: "Space Grotesk", sans-serif; font-size: 31px; font-weight: 700; color: #e3e1ec; }
+      .notif-sub { font-family: "JetBrains Mono", monospace; font-size: 21px; color: #adc6ff; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 12px; }
+      .pulse { width: 14px; height: 14px; border-radius: 50%; background: #4d8eff; flex: none; }
+      .bar-track { height: 12px; border-radius: 9999px; background: #33343c; overflow: hidden; }
+      .bar-fill { height: 100%; width: 100%; background: #4d8eff; transform-origin: left center; }
+      .notif-actions { display: flex; gap: 14px; margin-top: 4px; }
+      .notif-btn {
+        font-family: "JetBrains Mono", monospace; font-size: 20px; font-weight: 700;
+        color: #adc6ff; border: 2px solid #4d8eff; border-radius: 9999px;
+        padding: 8px 26px;
+      }
+      .phone-cap {
+        width: 500px; text-align: center;
+        font-family: "JetBrains Mono", monospace; font-size: 20px; color: #9397a5; letter-spacing: 0.08em;
+      }
+      .phone-stack { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+      .phone.short { height: 820px; }
+      .icon-ring {
+        width: 380px; height: 380px; border-radius: 50%;
+        border: 3px solid #424754; display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(circle, rgba(77,142,255,0.20) 0%, rgba(77,142,255,0) 68%);
+      }
+      .icon-ring img { width: 240px; height: 240px; border-radius: 58px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-start="0" data-duration="60">
+
+      <!-- SCENE 1 : hook -->
+      <div id="scene1" class="scene">
+        <div class="glow" data-layout-allow-overflow id="s1-glow" style="top:-320px; right:-220px;"></div>
+        <div class="dots"></div>
+        <div class="ghost" id="s1-ghost" data-layout-ignore style="bottom:-70px; right:-40px;">FGS</div>
+        <div class="scene-content">
+          <div class="col-text">
+            <div class="kicker" id="s1-kicker">CLOUDNEST &middot; FOREGROUND SERVICE</div>
+            <div class="headline" id="s1-head">Your files keep uploading <span class="accent">&mdash; even when you leave.</span></div>
+            <div class="body" id="s1-sub">This is how CloudNest finishes the backups you start, and the permission that makes it possible.</div>
+            <div class="pills" id="s1-pills">
+              <div class="pill hot">FOREGROUND_SERVICE_DATA_SYNC</div>
+              <div class="pill">Backing up, restoring</div>
+            </div>
+          </div>
+          <div class="col-phone">
+            <div class="icon-ring" id="s1-ring"><img src="icon-512.png" alt="" /></div>
+          </div>
+        </div>
+        <div class="bug">CLOUDNEST &middot; BACKGROUND UPLOAD DEMO</div>
+        <div class="slate">01 / 05</div>
+      </div>
+
+      <!-- SCENE 2 : encrypt then upload -->
+      <div id="scene2" class="scene">
+        <div class="glow" data-layout-allow-overflow style="bottom:-420px; left:-260px;"></div>
+        <div class="dots"></div>
+        <div class="scene-content">
+          <div class="col-text">
+            <div class="kicker" id="s2-kicker">01 &mdash; ENCRYPT, THEN UPLOAD</div>
+            <div class="headline" id="s2-head">Encrypted on-device. <span class="accent">Uploaded in chunks.</span></div>
+            <div class="mono-data" id="s2-t1">AES-256-GCM &middot; key never leaves the phone</div>
+            <div class="mono-data" id="s2-t2">chunk 18 / 60 synced &middot; 5.2 MB/s</div>
+            <div class="mono-data" id="s2-t3">destination: your own private Telegram cloud</div>
+          </div>
+          <div class="col-phone">
+            <div class="phone" id="s2-phone"><img class="shot" id="s2-img" src="shot-3-uploads.png" alt="" /></div>
+          </div>
+        </div>
+        <div class="bug">CLOUDNEST &middot; BACKGROUND UPLOAD DEMO</div>
+        <div class="slate">02 / 05</div>
+      </div>
+
+      <!-- SCENE 3 : leave the app (hero) -->
+      <div id="scene3" class="scene">
+        <div class="glow" data-layout-allow-overflow id="s3-glow" style="top:-300px; left:34%;"></div>
+        <div class="dots"></div>
+        <div class="ghost" data-layout-ignore style="top:40px; left:-30px;">SYNC</div>
+        <div class="scene-content">
+          <div class="col-text">
+            <div class="kicker" id="s3-kicker">02 &mdash; LEAVE THE APP</div>
+            <div class="headline" id="s3-head">Switch apps. Lock the screen. <span class="accent">It keeps going.</span></div>
+            <div class="check-row" id="s3-c1"><div class="check-dot">1</div><div>One persistent notification, always visible</div></div>
+            <div class="check-row" id="s3-c2"><div class="check-dot">2</div><div>Live progress, pause and cancel included</div></div>
+            <div class="check-row" id="s3-c3"><div class="check-dot">3</div><div>Stops the moment nothing is left to send</div></div>
+          </div>
+          <div class="col-phone">
+            <div class="phone-stack">
+            <div class="phone short" id="s3-phone">
+              <img class="shot" src="shot-1-home.png" alt="" style="filter: brightness(0.5);" />
+              <div class="notif" id="s3-notif">
+                <div class="notif-top">
+                  <img class="notif-icon" src="icon-512.png" alt="" />
+                  <div>
+                    <div class="notif-app">CloudNest &middot; now</div>
+                    <div class="notif-title">Uploading 2 files</div>
+                  </div>
+                </div>
+                <div class="notif-sub"><span class="pulse" id="s3-dot"></span><span>68% &middot; 14s remaining &middot; chunk 18/60</span></div>
+                <div class="bar-track"><div class="bar-fill" id="s3-bar"></div></div>
+                <div class="notif-actions"><div class="notif-btn">Pause</div><div class="notif-btn">Cancel</div></div>
+              </div>
+            </div>
+            <div class="phone-cap">FOREGROUND-SERVICE NOTIFICATION</div>
+            </div>
+          </div>
+        </div>
+        <div class="bug">CLOUDNEST &middot; BACKGROUND UPLOAD DEMO</div>
+        <div class="slate">03 / 05</div>
+      </div>
+
+      <!-- SCENE 4 : proof -->
+      <div id="scene4" class="scene">
+        <div class="glow" data-layout-allow-overflow style="bottom:-380px; right:-240px;"></div>
+        <div class="dots"></div>
+        <div class="scene-content">
+          <div class="col-phone">
+            <div class="phone" id="s4-phone"><img class="shot" id="s4-img" src="shot-4-details.png" alt="" /></div>
+          </div>
+          <div class="col-text">
+            <div class="kicker" id="s4-kicker">03 &mdash; VERIFIED SYNC</div>
+            <div class="headline" id="s4-head">Come back to <span class="accent">synced.</span></div>
+            <div class="check-row" id="s4-c1"><div class="check-dot">A</div><div>Every chunk hash-checked on arrival</div></div>
+            <div class="check-row" id="s4-c2"><div class="check-dot">B</div><div>File inspector shows the full provenance</div></div>
+            <div class="mono-data" id="s4-t">68% &rarr; synced &middot; service stopped</div>
+          </div>
+        </div>
+        <div class="bug">CLOUDNEST &middot; BACKGROUND UPLOAD DEMO</div>
+        <div class="slate">04 / 05</div>
+      </div>
+
+      <!-- SCENE 5 : resolve -->
+      <div id="scene5" class="scene">
+        <div class="glow" data-layout-allow-overflow id="s5-glow" style="top:-340px; right:20%;"></div>
+        <div class="dots"></div>
+        <div class="scene-content">
+          <div class="col-text">
+            <div class="kicker" id="s5-kicker">THE PERMISSION, IN ONE LINE</div>
+            <div class="headline" id="s5-head">One job: <span class="accent">finish your backups.</span></div>
+            <div class="check-row" id="s5-c1"><div class="check-dot">1</div><div>Runs only while a transfer is active</div></div>
+            <div class="check-row" id="s5-c2"><div class="check-dot">2</div><div>Always announced in the notification shade</div></div>
+            <div class="check-row" id="s5-c3"><div class="check-dot">3</div><div>No tracking. No analytics. Nothing else.</div></div>
+          </div>
+          <div class="col-phone">
+            <div class="icon-ring" id="s5-ring"><img src="icon-512.png" alt="" /></div>
+          </div>
+        </div>
+        <div class="bug">CLOUDNEST &middot; BACKGROUND UPLOAD DEMO</div>
+        <div class="slate">05 / 05</div>
+      </div>
+
+      <audio id="vo1" data-start="1.2" data-duration="4.72" data-track-index="2" src="seg1.wav"></audio>
+      <audio id="vo2" data-start="9.2" data-duration="10.37" data-track-index="2" src="seg2.wav"></audio>
+      <audio id="vo3" data-start="23.7" data-duration="10.39" data-track-index="2" src="seg3.wav"></audio>
+      <audio id="vo4" data-start="38.2" data-duration="6.96" data-track-index="2" src="seg4.wav"></audio>
+      <audio id="vo5" data-start="49.2" data-duration="9.37" data-track-index="2" src="seg5.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      /* ---------- SCENE 1 entrances ---------- */
+      tl.fromTo("#s1-ghost", { x: 80, opacity: 0 }, { x: 0, opacity: 0.16, duration: 1.0, ease: "sine.out" }, 0.1);
+      tl.fromTo("#s1-kicker", { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 0.2);
+      tl.fromTo("#s1-ring", { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: "circ.out" }, 0.3);
+      tl.fromTo("#s1-head", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 0.35);
+      tl.fromTo("#s1-sub", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 0.55);
+      tl.fromTo("#s1-pills .pill", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.4)", stagger: 0.09 }, 0.75);
+      tl.to("#s1-glow", { scale: 1.07, yoyo: true, repeat: 1, duration: 1.6, ease: "sine.inOut" }, 0.2);
+      /* T1 blur crossfade 7.5 */
+      tl.to("#scene1", { filter: "blur(10px)", scale: 1.03, opacity: 0, duration: 0.5, ease: "power2.inOut" }, 7.5);
+      tl.fromTo("#scene2", { filter: "blur(10px)", scale: 0.97, opacity: 0 }, { filter: "blur(0px)", scale: 1, opacity: 1, duration: 0.5, ease: "power2.inOut" }, 7.6);
+
+      /* ---------- SCENE 2 entrances ---------- */
+      tl.fromTo("#s2-kicker", { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 8.1);
+      tl.fromTo("#s2-head", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 8.25);
+      tl.fromTo("#s2-t1", { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 8.5);
+      tl.fromTo("#s2-t2", { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 8.62);
+      tl.fromTo("#s2-t3", { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "sine.out" }, 8.74);
+      tl.set("#s2-phone", { transformPerspective: 1200, rotationY: 6 }, 8.3);
+      tl.fromTo("#s2-phone", { x: 140, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 8.3);
+      tl.fromTo("#s2-img", { scale: 1.0 }, { scale: 1.06, duration: 13.7, ease: "none" }, 8.3);
+      /* T2 push slide 22.0 */
+      tl.to("#scene2", { x: -1920, duration: 0.5, ease: "power3.inOut" }, 22.0);
+      tl.fromTo("#scene3", { x: 1920, opacity: 1 }, { x: 0, duration: 0.5, ease: "power3.inOut" }, 22.0);
+      tl.set("#scene2", { opacity: 0 }, 22.5);
+
+      /* ---------- SCENE 3 entrances ---------- */
+      tl.fromTo("#s3-kicker", { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 22.7);
+      tl.fromTo("#s3-head", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 22.85);
+      tl.fromTo("#s3-c1", { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 23.1);
+      tl.fromTo("#s3-c2", { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 23.22);
+      tl.fromTo("#s3-c3", { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "sine.out" }, 23.34);
+      tl.fromTo("#s3-phone", { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 22.9);
+      tl.fromTo("#s3-notif", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.2)" }, 23.4);
+      tl.fromTo("#s3-bar", { scaleX: 0.62 }, { scaleX: 0.69, duration: 10.2, ease: "power1.inOut" }, 23.8);
+      tl.to("#s3-dot", { opacity: 0.35, yoyo: true, repeat: 5, duration: 1.1, ease: "sine.inOut" }, 23.5);
+      /* T3 push slide 36.5 */
+      tl.to("#scene3", { x: -1920, duration: 0.5, ease: "power3.inOut" }, 36.5);
+      tl.fromTo("#scene4", { x: 1920, opacity: 1 }, { x: 0, duration: 0.5, ease: "power3.inOut" }, 36.5);
+      tl.set("#scene3", { opacity: 0 }, 37.0);
+
+      /* ---------- SCENE 4 entrances ---------- */
+      tl.set("#s4-phone", { transformPerspective: 1200, rotationY: -6 }, 37.1);
+      tl.fromTo("#s4-phone", { x: -140, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 37.1);
+      tl.fromTo("#s4-img", { scale: 1.05 }, { scale: 1.0, duration: 10.0, ease: "none" }, 37.2);
+      tl.fromTo("#s4-kicker", { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 37.2);
+      tl.fromTo("#s4-head", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "circ.out" }, 37.35);
+      tl.fromTo("#s4-c1", { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 37.6);
+      tl.fromTo("#s4-c2", { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 37.72);
+      tl.fromTo("#s4-t", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "sine.out" }, 37.9);
+      /* T4 blur crossfade 47.4 */
+      tl.to("#scene4", { filter: "blur(10px)", scale: 1.03, opacity: 0, duration: 0.6, ease: "power2.inOut" }, 47.4);
+      tl.fromTo("#scene5", { filter: "blur(10px)", scale: 0.97, opacity: 0 }, { filter: "blur(0px)", scale: 1, opacity: 1, duration: 0.6, ease: "power2.inOut" }, 47.5);
+
+      /* ---------- SCENE 5 entrances ---------- */
+      tl.fromTo("#s5-kicker", { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 48.2);
+      tl.fromTo("#s5-head", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 48.35);
+      tl.fromTo("#s5-c1", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 48.7);
+      tl.fromTo("#s5-c2", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.1)" }, 48.82);
+      tl.fromTo("#s5-c3", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "circ.out" }, 48.94);
+      tl.fromTo("#s5-ring", { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: "circ.out" }, 48.4);
+      /* final fade */
+      tl.to("#scene5", { opacity: 0, duration: 1.0, ease: "power2.in" }, 59.0);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

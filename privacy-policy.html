@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy - CloudNest</title>
+  <meta name="description" content="Privacy Policy for CloudNest (com.cloudnest.vault) - High-speed personal cloud storage powered by Telegram MTProto.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0e15;
+      --surface: #12131a;
+      --surface-container: #1e1f26;
+      --surface-container-high: #292931;
+      --border: #2e2e38;
+      --primary: #4d8eff;
+      --primary-light: #adc6ff;
+      --text: #e3e1ec;
+      --text-muted: #9fa2b4;
+      --accent: #ffb786;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 48px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 24px;
+      }
+    }
+
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      background: rgba(77, 142, 255, 0.12);
+      border: 1px solid rgba(77, 142, 255, 0.3);
+      border-radius: 999px;
+      color: var(--primary-light);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .meta-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .meta-info span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-highlight {
+      color: var(--primary-light);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .summary-card {
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 32px;
+    }
+
+    .summary-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .summary-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 36px;
+      margin-bottom: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--primary-light);
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+
+    p, li {
+      font-size: 14.5px;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    ul, ol {
+      padding-left: 24px;
+      margin-bottom: 16px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    .permission-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13.5px;
+    }
+
+    .permission-table th, .permission-table td {
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+    }
+
+    .permission-table th {
+      background-color: var(--surface-container-high);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .permission-table td {
+      background-color: var(--surface-container);
+    }
+
+    .perm-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--primary-light);
+    }
+
+    .contact-box {
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 32px;
+    }
+
+    .contact-box a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .contact-box a:hover {
+      text-decoration: underline;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header class="header">
+      <div class="badge">
+        <span>●</span> GOOGLE PLAY COMPLIANT POLICY
+      </div>
+      <h1>Privacy Policy for CloudNest</h1>
+      <div class="meta-info">
+        <span>Application: <strong>CloudNest</strong></span>
+        <span>•</span>
+        <span>Package: <strong class="meta-highlight">com.cloudnest.vault</strong></span>
+        <span>•</span>
+        <span>Effective Date: <strong>September 27, 2026</strong></span>
+      </div>
+    </header>
+
+    <div class="summary-card">
+      <h3>Quick Privacy Overview</h3>
+      <p>
+        CloudNest is built with a direct-to-cloud architecture. We do <strong>not</strong> operate intermediary servers that hold your personal files, passwords, or data. Your files are uploaded directly to your own Telegram cloud storage using the official Telegram MTProto protocol. We do not sell your personal data or track you across third-party apps.
+      </p>
+    </div>
+
+    <h2>1. Introduction</h2>
+    <p>
+      This Privacy Policy explains how <strong>CloudNest</strong> ("we", "us", or "our", package name: <span class="perm-code">com.cloudnest.vault</span>) handles information when you use our mobile application.
+    </p>
+    <p>
+      We respect your privacy and are committed to protecting it through transparent practices and secure architecture. By using CloudNest, you agree to the collection and use of information in accordance with this policy.
+    </p>
+
+    <h2>2. Architecture & Data Ownership</h2>
+    <p>
+      CloudNest operates as a specialized client application interfacing directly with the decentralized Telegram MTProto network:
+    </p>
+    <ul>
+      <li><strong>Direct Telegram Cloud Storage:</strong> All files (photos, videos, audio, documents, and archives) uploaded through CloudNest are transmitted directly to your personal Telegram account (specifically, your designated private CloudNest channel or Saved Messages).</li>
+      <li><strong>No Centralized Intermediate Servers:</strong> CloudNest does not maintain application servers that intercept, store, process, or sell your uploaded files or metadata.</li>
+      <li><strong>On-Device Local Database:</strong> File metadata (names, sizes, types, and Telegram message IDs) is saved locally on your device in an encrypted/isolated SQLite database to provide offline indexing and fast search.</li>
+    </ul>
+
+    <h2>3. Information We Process</h2>
+
+    <h3>A. Telegram Authentication Credentials</h3>
+    <p>
+      To connect your personal cloud storage, CloudNest prompts you for your phone number to initiate Telegram's official MTProto authentication handshake.
+    </p>
+    <ul>
+      <li>Your phone number and verification codes are sent directly to Telegram's official authentication edge servers.</li>
+      <li>Session authentication keys generated by Telegram are stored strictly on your local device using Android Keystore / encrypted secure storage (<span class="perm-code">EncryptedSharedPreferences</span>).</li>
+      <li>We never see, transmit, or store your Telegram credentials on any third-party server.</li>
+    </ul>
+
+    <h3>B. Files & Content Uploaded by You</h3>
+    <p>
+      You choose which files to upload. These files are processed locally on your device and streamed directly to your private Telegram storage channel. CloudNest does not scan, inspect, or analyze the contents of your files.
+    </p>
+
+    <h3>C. Device & Technical Information</h3>
+    <p>
+      To facilitate reliable network streaming, the app queries basic connectivity state (Wi-Fi or cellular availability) to pause or resume file transfers. We do not collect persistent hardware advertising IDs (GAID) or build personal marketing profiles.
+    </p>
+
+    <h2>4. Android Device Permissions Requested</h2>
+    <p>
+      CloudNest requests only the permissions necessary to provide file management and cloud storage services:
+    </p>
+
+    <table class="permission-table">
+      <thead>
+        <tr>
+          <th>Permission</th>
+          <th>Android Identifier</th>
+          <th>Purpose & Justification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Photos & Images</strong></td>
+          <td><span class="perm-code">READ_MEDIA_IMAGES</span></td>
+          <td>Allows you to select photos from your device to upload to your personal cloud, and save downloaded photos to your gallery.</td>
+        </tr>
+        <tr>
+          <td><strong>Videos</strong></td>
+          <td><span class="perm-code">READ_MEDIA_VIDEO</span></td>
+          <td>Allows you to select videos to upload to your cloud and save downloaded videos to device storage.</td>
+        </tr>
+        <tr>
+          <td><strong>Audio</strong></td>
+          <td><span class="perm-code">READ_MEDIA_AUDIO</span></td>
+          <td>Allows you to select audio files and voice notes to upload and preview within the app.</td>
+        </tr>
+        <tr>
+          <td><strong>Internet Access</strong></td>
+          <td><span class="perm-code">INTERNET</span></td>
+          <td>Required to communicate directly with Telegram MTProto edge data centers for file transfer and synchronization.</td>
+        </tr>
+        <tr>
+          <td><strong>Network State</strong></td>
+          <td><span class="perm-code">ACCESS_NETWORK_STATE</span></td>
+          <td>Detects network availability to optimize upload throughput and prevent transfer failures while offline.</td>
+        </tr>
+        <tr>
+          <td><strong>Biometrics (Optional)</strong></td>
+          <td><span class="perm-code">USE_BIOMETRIC</span>, <span class="perm-code">USE_FINGERPRINT</span></td>
+          <td>Enables optional on-device fingerprint/face authentication to lock and unlock the app. Biometric verification is processed strictly by Android OS hardware and never accessed by our code.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>5. Third-Party Services</h2>
+    <p>
+      CloudNest connects directly to <strong>Telegram FZ-LLC / Telegram MTProto API</strong> as the underlying cloud infrastructure provider.
+    </p>
+    <p>
+      When transferring files to your Telegram account, data handling is also governed by <a href="https://telegram.org/privacy" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">Telegram's Privacy Policy</a>. We encourage you to review their terms. CloudNest does not use third-party advertising SDKs, tracking pixels, or monetization brokers.
+    </p>
+
+    <h2>6. Data Retention and Deletion Rights</h2>
+    <ul>
+      <li><strong>File Deletion:</strong> When you delete a file in CloudNest, you can move it to Trash or permanently delete it. Deleting a file from the app purges its local cache and record. You may also delete corresponding messages directly in your Telegram channel or Saved Messages at any time.</li>
+      <li><strong>App Uninstallation:</strong> Uninstalling CloudNest purges all local cached files and encrypted SQLite database entries from your device.</li>
+      <li><strong>Account Logout:</strong> Logging out from Settings immediately deletes your stored MTProto session authorization tokens from the Android Keystore, severing the app's access to Telegram.</li>
+    </ul>
+
+    <h2>7. Security Measures</h2>
+    <p>
+      We implement industry-standard security safeguards to protect your data:
+    </p>
+    <ul>
+      <li>Direct encrypted transport via MTProto protocol over TLS/TCP.</li>
+      <li>Cryptographic keys and session tokens stored using Android Keystore hardware-backed encryption.</li>
+      <li>Local cache lifecycle management with automatic Least-Recently-Used (LRU) eviction.</li>
+    </ul>
+
+    <h2>8. Children's Privacy</h2>
+    <p>
+      CloudNest is not directed at children under the age of 13 (or under the minimum age specified by applicable law in your jurisdiction). We do not knowingly collect or solicit personal information from children.
+    </p>
+
+    <h2>9. Changes to this Privacy Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time to reflect operational, legal, or regulatory updates. We will notify users of any material changes by updating the "Effective Date" at the top of this page.
+    </p>
+
+    <h2>10. Contact Us</h2>
+    <div class="contact-box">
+      <p>If you have any questions, concerns, or requests regarding this Privacy Policy or CloudNest, please contact us at:</p>
+      <p style="margin-top: 10px;">
+        <strong>Developer:</strong> Naman Jain<br>
+        <strong>Email:</strong> <a href="mailto:namanjainakt007@gmail.com">namanjainakt007@gmail.com</a><br>
+        <strong>Application:</strong> CloudNest (<span class="perm-code">com.cloudnest.vault</span>)<br>
+        <strong>Project Repository:</strong> <a href="https://github.com/NamanjainAkt/CLoudNest" target="_blank" rel="noopener noreferrer">github.com/NamanjainAkt/CLoudNest</a>
+      </p>
+    </div>
+
+    <footer class="footer">
+      <p>&copy; 2026 CloudNest. All rights reserved.</p>
+    </footer>
+  </div>
+
+</body>
+</html>

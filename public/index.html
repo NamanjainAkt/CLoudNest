@@ -288,6 +288,23 @@
       transform: translateY(0);
     }
 
+    /* Promo video container */
+    .promo-fade {
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .promo-fade-top {
+      inset: 0 0 auto 0;
+      height: 12%;
+      background: linear-gradient(to bottom, rgba(18, 19, 26, 0.85) 0%, rgba(18, 19, 26, 0) 100%);
+    }
+    .promo-fade-bottom {
+      inset: auto 0 0 0;
+      height: 14%;
+      background: linear-gradient(to top, rgba(18, 19, 26, 0.9) 0%, rgba(18, 19, 26, 0) 100%);
+    }
+
     :focus-visible {
       outline: 2px solid #4d8eff;
       outline-offset: 3px;
@@ -716,6 +733,47 @@
           <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud"></span>Face ID &amp; fingerprint lock</span>
           <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-cloud-light"></span>Automatic device restore</span>
           <span class="flex items-center gap-2.5" aria-hidden="true"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Zero monthly fees</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCT USP VIDEO -->
+    <section id="product-video" class="relative px-4 sm:px-6 lg:px-8 pb-8 sm:pb-12 -mt-2">
+      <div class="mx-auto max-w-6xl">
+        <div class="reveal-group flex items-end justify-between gap-6 mb-6">
+          <div>
+            <p class="text-[11px] font-semibold tracking-[0.22em] uppercase text-cloud-light/80 mb-3">See CloudNest</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] leading-[1.1] text-ink-primary">Your files. One private place.</h2>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            <button id="promo-play-toggle" type="button" aria-pressed="true" aria-label="Pause video" class="btn-tactile inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] rounded-full bg-white/[0.06] ring-1 ring-white/10 px-4 text-[12px] font-semibold text-ink-primary hover:bg-white/[0.1]">
+              <span id="promo-play-icon" aria-hidden="true" class="inline-flex">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </span>
+              <span class="hidden sm:inline" id="promo-play-label">Pause</span>
+            </button>
+            <button id="promo-sound-toggle" type="button" aria-pressed="false" aria-label="Unmute video" class="btn-tactile inline-flex items-center gap-2 min-h-[44px] rounded-full bg-white/[0.06] ring-1 ring-white/10 px-4 text-[12px] font-semibold text-ink-primary hover:bg-white/[0.1]">
+              <span id="promo-sound-icon" aria-hidden="true" class="inline-flex">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h3.2L12 20V4L7.2 9H4Z" fill="currentColor" opacity=".9"/><path d="M16 9l4 6M20 9l-4 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <span id="promo-sound-label">Sound off</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="reveal-group bezel-outer">
+          <div class="relative overflow-hidden rounded-[23px] bg-[#0d0e14] ring-1 ring-white/[0.08] shadow-[0_30px_100px_rgba(0,0,0,0.55)]">
+            <div class="relative aspect-video">
+              <video id="promo-video" aria-label="CloudNest product overview" class="absolute inset-0 h-full w-full object-cover" autoplay muted loop playsinline preload="metadata" poster="">
+                <source src="cloudnest-usps.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+              </video>
+              <div class="promo-fade promo-fade-top" aria-hidden="true"></div>
+              <div class="promo-fade promo-fade-bottom" aria-hidden="true"></div>
+              <div class="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/[0.08] rounded-[23px]" aria-hidden="true"></div>
+            </div>
+          </div>
+          <p class="mt-3 text-[11px] text-ink-muted">Autoplays muted. Use the sound control to hear the voiceover.</p>
         </div>
       </div>
     </section>
@@ -1271,6 +1329,64 @@
           const paused = pipeBox.classList.toggle('pipeline-paused');
           pipeToggle.textContent = paused ? 'Resume motion' : 'Pause motion';
         });
+      }
+
+      const promoVideo = document.getElementById('promo-video');
+      const promoSoundToggle = document.getElementById('promo-sound-toggle');
+      const promoSoundIcon = document.getElementById('promo-sound-icon');
+      const promoSoundLabel = document.getElementById('promo-sound-label');
+      const soundOffIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h3.2L12 20V4L7.2 9H4Z" fill="currentColor" opacity=".9"/><path d="M16 9l4 6M20 9l-4 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      const soundOnIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h3.2L12 20V4L7.2 9H4Z" fill="currentColor" opacity=".9"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 5.8a9 9 0 0 1 0 12.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+      if (promoVideo && promoSoundToggle && promoSoundIcon && promoSoundLabel) {
+        const syncSoundUI = () => {
+          const isMuted = promoVideo.muted;
+          promoSoundToggle.setAttribute('aria-pressed', String(!isMuted));
+          promoSoundToggle.setAttribute('aria-label', isMuted ? 'Unmute video' : 'Mute video');
+          promoSoundIcon.innerHTML = isMuted ? soundOffIcon : soundOnIcon;
+          promoSoundLabel.textContent = isMuted ? 'Sound off' : 'Sound on';
+        };
+
+        const promoPlayToggle = document.getElementById('promo-play-toggle');
+        const promoPlayIcon = document.getElementById('promo-play-icon');
+        const promoPlayLabel = document.getElementById('promo-play-label');
+        const playIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.2v13.6a1 1 0 0 0 1.5.86l10.5-6.8a1 1 0 0 0 0-1.72L8.5 4.34A1 1 0 0 0 7 5.2Z"/></svg>';
+        const pauseIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+
+        const syncPlayUI = () => {
+          const isPaused = promoVideo.paused;
+          if (promoPlayToggle) promoPlayToggle.setAttribute('aria-pressed', String(!isPaused));
+          if (promoPlayToggle) promoPlayToggle.setAttribute('aria-label', isPaused ? 'Play video' : 'Pause video');
+          if (promoPlayIcon) promoPlayIcon.innerHTML = isPaused ? playIcon : pauseIcon;
+          if (promoPlayLabel) promoPlayLabel.textContent = isPaused ? 'Play' : 'Pause';
+        };
+
+        const autoplay = () => promoVideo.play().catch((err) => console.warn('CloudNest promo autoplay blocked:', err));
+
+        promoVideo.muted = true;
+        syncSoundUI();
+        syncPlayUI();
+        autoplay();
+        promoVideo.addEventListener('loadedmetadata', () => {
+          if (promoVideo.paused) autoplay();
+        });
+        promoVideo.addEventListener('volumechange', syncSoundUI);
+        promoVideo.addEventListener('play', syncPlayUI);
+        promoVideo.addEventListener('pause', syncPlayUI);
+
+        promoSoundToggle.addEventListener('click', () => {
+          promoVideo.muted = !promoVideo.muted;
+          syncSoundUI();
+          if (promoVideo.paused) promoVideo.play().catch(() => {});
+        });
+
+        if (promoPlayToggle) {
+          promoPlayToggle.addEventListener('click', () => {
+            if (promoVideo.paused) promoVideo.play().catch(() => {});
+            else promoVideo.pause();
+            syncPlayUI();
+          });
+        }
       }
     })();
   </script>

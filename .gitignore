@@ -25,3 +25,6 @@ android/app/.cxx/
 android/.cxx/
 .cxx/
 emulator_screen*.png
+**/.hyperframes/
+**/.thumbnails/
+**/.waveform-cache/

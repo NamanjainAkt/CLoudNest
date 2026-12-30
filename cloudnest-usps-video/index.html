@@ -1,0 +1,362 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>CloudNest USP Promo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Space Grotesk"; font-weight: 400; src: url("fonts/space-grotesk.woff2"); font-display: swap; }
+      @font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("fonts/space-grotesk.woff2"); font-display: swap; }
+      @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("fonts/space-grotesk.woff2"); font-display: swap; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #12131a; }
+      #root {
+        position: relative; width: 100%; height: 100%; overflow: hidden;
+        background: #12131a; color: #f5f7ff;
+        font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      }
+      .scene {
+        position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+        background: #12131a;
+      }
+      #scene1 { z-index: 1; }
+      #scene2 { z-index: 2; opacity: 0; }
+      #scene3 { z-index: 3; opacity: 0; }
+      #scene4 { z-index: 4; opacity: 0; }
+      .scene-inner { position: absolute; inset: 0; }
+      .bg-glow {
+        position: absolute; width: 980px; height: 980px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(77,142,255,0.28) 0%, rgba(77,142,255,0.08) 32%, rgba(77,142,255,0) 72%);
+        filter: blur(10px);
+      }
+      .bg-glow.soft { background: radial-gradient(circle, rgba(173,198,255,0.20) 0%, rgba(77,142,255,0.06) 35%, rgba(77,142,255,0) 72%); }
+      .grid {
+        position: absolute; inset: 0;
+        background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+        background-size: 120px 120px;
+        opacity: 0.45;
+      }
+      .vignette {
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse 78% 72% at 50% 45%, rgba(18,19,26,0) 0%, rgba(18,19,26,0.12) 55%, rgba(18,19,26,0.72) 100%);
+      }
+      .frame {
+        position: absolute; inset: 64px;
+        border: 1px solid rgba(173,198,255,0.14);
+        border-radius: 28px;
+      }
+      .brand {
+        position: absolute; top: 88px; left: 110px; display: flex; align-items: center; gap: 16px;
+        font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: #e7ebf7;
+      }
+      .brand-mark {
+        width: 44px; height: 44px; border-radius: 14px;
+        background: linear-gradient(180deg, #5fa0ff 0%, #2f74ea 100%);
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 10px 30px rgba(77,142,255,0.35);
+      }
+      .brand-mark svg { width: 24px; height: 24px; }
+      .eyebrow {
+        position: absolute; top: 260px; left: 120px;
+        font-size: 28px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
+        color: #adc6ff;
+      }
+      .headline {
+        position: absolute; left: 120px; top: 320px; width: 860px;
+        font-size: 92px; line-height: 0.98; font-weight: 700; letter-spacing: -0.045em;
+        color: #f7f8fc;
+      }
+      .headline .blue { color: #7fb0ff; }
+      .sub {
+        position: absolute; left: 124px; top: 640px; width: 760px;
+        font-size: 34px; line-height: 1.3; font-weight: 400; color: #c7cede;
+      }
+      .note {
+        position: absolute; left: 124px; top: 770px; display: flex; align-items: center; gap: 14px;
+        font-size: 28px; color: #9fb7ea; font-weight: 500;
+      }
+      .note-dot { width: 10px; height: 10px; border-radius: 50%; background: #4d8eff; box-shadow: 0 0 0 8px rgba(77,142,255,0.12); }
+      .phone-wrap {
+        position: absolute; right: 170px; top: 120px; width: 520px; height: 860px;
+        border-radius: 54px; padding: 14px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+        box-shadow: 0 40px 120px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.10), 0 0 120px rgba(77,142,255,0.18);
+        transform-origin: 50% 60%;
+      }
+      .phone {
+        width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: #0d0f16;
+        position: relative;
+      }
+      .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+      .phone-sheen {
+        position: absolute; inset: 0;
+        background: linear-gradient(130deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.02) 24%, rgba(255,255,255,0) 45%);
+        mix-blend-mode: screen;
+      }
+      .caption {
+        position: absolute; right: 170px; top: 992px; width: 520px; text-align: center;
+        font-size: 28px; letter-spacing: 0.1em; text-transform: uppercase; color: #8f98ad; font-weight: 500;
+      }
+      /* scene 1 specific */
+      .hero-word {
+        position: absolute; left: 120px; top: 300px; width: 1500px;
+        font-size: 118px; line-height: 0.96; font-weight: 700; letter-spacing: -0.055em;
+      }
+      .hero-word .line { display: block; }
+      .hero-word .blue { color: #7fb0ff; }
+      .hero-sub {
+        position: absolute; left: 126px; top: 700px; width: 760px;
+        font-size: 34px; line-height: 1.35; color: #c9cfde;
+      }
+      .hero-icon-wrap {
+        position: absolute; right: 240px; top: 260px; width: 420px; height: 420px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .hero-orbit {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 1px solid rgba(173,198,255,0.20);
+      }
+      .hero-orbit.inner { inset: 58px; border-color: rgba(173,198,255,0.28); }
+      .hero-icon {
+        width: 220px; height: 220px; border-radius: 56px; overflow: hidden;
+        box-shadow: 0 30px 90px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.12), 0 0 120px rgba(77,142,255,0.28);
+      }
+      .hero-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      /* end card */
+      .end-center {
+        position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      }
+      .end-icon {
+        width: 132px; height: 132px; border-radius: 36px; overflow: hidden;
+        box-shadow: 0 24px 70px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.12), 0 0 90px rgba(77,142,255,0.25);
+        margin-bottom: 34px;
+      }
+      .end-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .end-title {
+        font-size: 112px; line-height: 0.95; font-weight: 700; letter-spacing: -0.055em; color: #f7f8fc;
+        margin-bottom: 26px;
+      }
+      .end-title .blue { color: #7fb0ff; }
+      .end-sub { font-size: 36px; color: #c8cfde; margin-bottom: 40px; font-weight: 400; }
+      .cta {
+        display: inline-flex; align-items: center; gap: 18px;
+        padding: 20px 34px; border-radius: 999px;
+        background: #4d8eff; color: #08111f; font-size: 28px; font-weight: 700; letter-spacing: -0.01em;
+        box-shadow: 0 18px 50px rgba(77,142,255,0.35);
+      }
+      .cta-arrow { width: 40px; height: 40px; border-radius: 50%; background: rgba(8,17,31,0.12); display: flex; align-items: center; justify-content: center; }
+      .cta-arrow svg { width: 20px; height: 20px; }
+      .corner-word {
+        position: absolute; font-size: 180px; font-weight: 700; letter-spacing: -0.06em;
+        color: rgba(173,198,255,0.06); line-height: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-start="0" data-duration="28">
+
+      <!-- SCENE 1: Hook -->
+      <div id="scene1" class="scene clip" data-start="0" data-duration="6.8">
+        <div class="scene-inner" id="s1-inner">
+          <div class="bg-glow" id="s1-glow" data-layout-allow-overflow style="top:-220px; right:120px;"></div>
+          <div class="bg-glow soft" id="s1-glow2" data-layout-allow-overflow style="bottom:-420px; left:-160px; width:860px; height:860px;"></div>
+          <div class="grid" id="s1-grid"></div>
+          <div class="vignette"></div>
+          <div class="frame"></div>
+          <div class="corner-word" id="s1-ghost" data-layout-ignore style="right:70px; bottom:10px;">CLOUD</div>
+
+          <div class="brand" id="s1-brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7.5 18.5h9.5a4 4 0 0 0 .7-7.95A5.5 5.5 0 0 0 7 8.6 3.75 3.75 0 0 0 7.5 18.5Z" fill="rgba(255,255,255,0.95)"/><path d="M12 14V9m0 0 2 2m-2-2-2 2" stroke="#2f74ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span>CloudNest</span>
+          </div>
+
+          <div class="hero-word" id="s1-head">
+            <span class="line" id="s1-line1">All your files.</span>
+            <span class="line blue" id="s1-line2">One private place.</span>
+          </div>
+          <div class="hero-sub" id="s1-sub">Your photos, videos, and documents, together.</div>
+
+          <div class="hero-icon-wrap" id="s1-iconwrap">
+            <div class="hero-orbit" id="s1-orbit1"></div>
+            <div class="hero-orbit inner" id="s1-orbit2"></div>
+            <div class="hero-icon" id="s1-icon"><img src="icon-512.png" alt="CloudNest app icon" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 2: No monthly fee -->
+      <div id="scene2" class="scene clip" data-start="4.2" data-duration="5.2">
+        <div class="scene-inner" id="s2-inner">
+          <div class="bg-glow" id="s2-glow" data-layout-allow-overflow style="top:120px; right:40px; width:900px; height:900px;"></div>
+          <div class="grid" style="opacity:0.3;"></div>
+          <div class="vignette"></div>
+          <div class="frame"></div>
+          <div class="brand" id="s2-brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7.5 18.5h9.5a4 4 0 0 0 .7-7.95A5.5 5.5 0 0 0 7 8.6 3.75 3.75 0 0 0 7.5 18.5Z" fill="rgba(255,255,255,0.95)"/><path d="M12 14V9m0 0 2 2m-2-2-2 2" stroke="#2f74ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span>CloudNest</span>
+          </div>
+
+          <div class="eyebrow" id="s2-kicker">No monthly fee</div>
+          <div class="headline" id="s2-head">Keep everything <span class="blue">in one place.</span></div>
+          <div class="sub" id="s2-sub">A home for your files, without a storage plan.</div>
+          <div class="note" id="s2-note"><span class="note-dot"></span><span>$0 / month</span></div>
+
+          <div class="phone-wrap" id="s2-phone">
+            <div class="phone"><img id="s2-shot" src="shot-1-home.png" alt="CloudNest home screen showing storage and files" /><div class="phone-sheen"></div></div>
+          </div>
+          <div class="caption" id="s2-cap">Your CloudNest home</div>
+        </div>
+      </div>
+
+      <!-- SCENE 3: Works offline -->
+      <div id="scene3" class="scene clip" data-start="9.4" data-duration="5.4">
+        <div class="scene-inner" id="s3-inner">
+          <div class="bg-glow soft" id="s3-glow" data-layout-allow-overflow style="top:-120px; left:620px; width:980px; height:980px;"></div>
+          <div class="grid" style="opacity:0.28;"></div>
+          <div class="vignette"></div>
+          <div class="frame"></div>
+          <div class="brand" id="s3-brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7.5 18.5h9.5a4 4 0 0 0 .7-7.95A5.5 5.5 0 0 0 7 8.6 3.75 3.75 0 0 0 7.5 18.5Z" fill="rgba(255,255,255,0.95)"/><path d="M12 14V9m0 0 2 2m-2-2-2 2" stroke="#2f74ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span>CloudNest</span>
+          </div>
+
+          <div class="eyebrow" id="s3-kicker">Works offline</div>
+          <div class="headline" id="s3-head">Open files fast. <span class="blue">Even without signal.</span></div>
+          <div class="sub" id="s3-sub">Search and open what you need, wherever you are.</div>
+          <div class="note" id="s3-note"><span class="note-dot"></span><span>Ready when you are</span></div>
+
+          <div class="phone-wrap" id="s3-phone">
+            <div class="phone"><img id="s3-shot" src="shot-5-search.png" alt="CloudNest search screen finding files" /><div class="phone-sheen"></div></div>
+          </div>
+          <div class="caption" id="s3-cap">Find it in seconds</div>
+        </div>
+      </div>
+
+      <!-- SCENE 4: Private + End card -->
+      <div id="scene4" class="scene clip" data-start="14.8" data-duration="13.2">
+        <div class="scene-inner" id="s4-inner">
+          <div class="bg-glow" id="s4-glow" data-layout-allow-overflow style="top:-180px; left:420px; width:1080px; height:1080px;"></div>
+          <div class="grid" style="opacity:0.24;"></div>
+          <div class="vignette"></div>
+          <div class="frame"></div>
+          <div class="corner-word" id="s4-ghost" data-layout-ignore style="left:40px; bottom:-10px;">SAFE</div>
+
+          <div id="s4-private">
+            <div class="brand" id="s4-brand">
+              <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M7.5 18.5h9.5a4 4 0 0 0 .7-7.95A5.5 5.5 0 0 0 7 8.6 3.75 3.75 0 0 0 7.5 18.5Z" fill="rgba(255,255,255,0.95)"/><path d="M12 14V9m0 0 2 2m-2-2-2 2" stroke="#2f74ea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span>CloudNest</span>
+            </div>
+            <div class="eyebrow" id="s4-kicker">Private by default</div>
+            <div class="headline" id="s4-head" style="width:820px;">Saved in your <span class="blue">own private space.</span></div>
+            <div class="sub" id="s4-sub">Only you can get to your files.</div>
+            <div class="phone-wrap" id="s4-phone" style="right:170px; top:120px;">
+              <div class="phone"><img id="s4-shot" src="shot-3-uploads.png" alt="CloudNest uploads screen" /><div class="phone-sheen"></div></div>
+            </div>
+            <div class="caption" id="s4-cap">Your private space</div>
+          </div>
+
+          <div class="end-center" id="s4-end" style="opacity:0;">
+            <div class="end-icon" id="s4-end-icon"><img src="icon-512.png" alt="CloudNest app icon" /></div>
+            <div class="end-title" id="s4-end-title">Cloud<span class="blue">Nest</span></div>
+            <div class="end-sub" id="s4-end-sub">All your files. One private place.</div>
+            <div class="cta" id="s4-cta">
+              <span>Get the app</span>
+              <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 17 17 7M9 7h8v8" stroke="#08111f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <audio id="vo1" src="vo1.wav" data-start="0.8" data-duration="2.283" data-track-index="1"></audio>
+      <audio id="vo2" src="vo2.wav" data-start="4.8" data-duration="3.008" data-track-index="1"></audio>
+      <audio id="vo3" src="vo3.wav" data-start="9.9" data-duration="2.859" data-track-index="1"></audio>
+      <audio id="vo4" src="vo4.wav" data-start="15.2" data-duration="3.691" data-track-index="1"></audio>
+    </div>
+    <script>
+      var tl = gsap.timeline({ paused: true });
+
+      // Scene 1: hook (calm, confident)
+      tl.fromTo("#s1-glow", { scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.8, ease: "sine.out" }, 0);
+      tl.fromTo("#s1-grid", { opacity: 0 }, { opacity: 0.45, duration: 1.4, ease: "sine.out" }, 0.1);
+      tl.fromTo("#s1-brand", { y: -18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power2.out" }, 0.2);
+      tl.fromTo("#s1-line1", { y: 56, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out" }, 0.35);
+      tl.fromTo("#s1-line2", { y: 56, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out" }, 0.52);
+      tl.fromTo("#s1-sub", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "sine.out" }, 0.9);
+      tl.fromTo("#s1-iconwrap", { x: 40, scale: 0.96, opacity: 0 }, { x: 0, scale: 1, opacity: 1, duration: 1.1, ease: "expo.out" }, 0.45);
+      tl.fromTo("#s1-orbit1", { scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.2, ease: "sine.out" }, 0.7);
+      tl.fromTo("#s1-orbit2", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.1, ease: "sine.out" }, 0.85);
+      tl.fromTo("#s1-ghost", { x: 40, opacity: 0 }, { x: 0, opacity: 1, duration: 1.4, ease: "sine.out" }, 0.5);
+      // ambient drift
+      tl.to("#s1-glow", { x: -30, y: 20, duration: 4.8, ease: "sine.inOut" }, 0.6);
+      tl.to("#s1-iconwrap", { y: -10, duration: 3.8, ease: "sine.inOut" }, 1.2);
+      // exit to scene 2 (blur crossfade)
+      tl.to("#s1-inner", { scale: 1.02, filter: "blur(8px)", opacity: 0, duration: 0.7, ease: "power2.inOut" }, 4.1);
+
+      // Scene 2: no monthly fee
+      tl.fromTo("#scene2", { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, 4.2);
+      tl.fromTo("#s2-inner", { scale: 0.985, filter: "blur(8px)", opacity: 0 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.7, ease: "power2.inOut" }, 4.2);
+      tl.fromTo("#s2-kicker", { x: -28, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: "expo.out" }, 4.45);
+      tl.fromTo("#s2-head", { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85, ease: "power3.out" }, 4.55);
+      tl.fromTo("#s2-sub", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "sine.out" }, 4.85);
+      tl.fromTo("#s2-note", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 5.1);
+      tl.fromTo("#s2-phone", { x: 90, y: 20, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 1.0, ease: "expo.out" }, 4.55);
+      tl.fromTo("#s2-cap", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "sine.out" }, 5.1);
+      // cinematic slow push on phone
+      tl.fromTo("#s2-shot", { scale: 1.0, y: 0 }, { scale: 1.045, y: -10, duration: 4.7, ease: "none" }, 4.6);
+      tl.to("#s2-glow", { x: -24, y: 18, duration: 4.6, ease: "sine.inOut" }, 4.6);
+      // exit
+      tl.to("#s2-inner", { x: -70, opacity: 0, duration: 0.54, ease: "power2.inOut" }, 8.85);
+
+      // Scene 3: offline
+      tl.fromTo("#scene3", { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, 9.4);
+      tl.fromTo("#s3-inner", { x: 70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 9.4);
+      tl.fromTo("#s3-kicker", { y: -14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "circ.out" }, 9.65);
+      tl.fromTo("#s3-head", { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85, ease: "power3.out" }, 9.75);
+      tl.fromTo("#s3-sub", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "sine.out" }, 10.05);
+      tl.fromTo("#s3-note", { x: -18, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 10.3);
+      tl.fromTo("#s3-phone", { y: 70, scale: 0.985, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 1.0, ease: "expo.out" }, 9.75);
+      tl.fromTo("#s3-cap", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "sine.out" }, 10.35);
+      // gentle opposite drift
+      tl.fromTo("#s3-shot", { scale: 1.04, y: -8 }, { scale: 1.0, y: 0, duration: 5.0, ease: "none" }, 9.8);
+      tl.to("#s3-glow", { x: 26, y: 16, duration: 4.8, ease: "sine.inOut" }, 9.8);
+      // exit
+      tl.to("#s3-inner", { scale: 1.015, filter: "blur(6px)", opacity: 0, duration: 0.65, ease: "power2.inOut" }, 14.15);
+
+      // Scene 4: private then end card
+      tl.fromTo("#scene4", { opacity: 0 }, { opacity: 1, duration: 0.01, ease: "none" }, 14.8);
+      tl.fromTo("#s4-inner", { scale: 0.985, filter: "blur(8px)", opacity: 0 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.7, ease: "power2.inOut" }, 14.8);
+      tl.fromTo("#s4-kicker", { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: "expo.out" }, 15.0);
+      tl.fromTo("#s4-head", { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85, ease: "power3.out" }, 15.1);
+      tl.fromTo("#s4-sub", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "sine.out" }, 15.35);
+      tl.fromTo("#s4-phone", { x: 80, opacity: 0 }, { x: 0, opacity: 1, duration: 1.0, ease: "expo.out" }, 15.1);
+      tl.fromTo("#s4-cap", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "sine.out" }, 15.7);
+      tl.fromTo("#s4-ghost", { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 1.2, ease: "sine.out" }, 15.2);
+      tl.fromTo("#s4-shot", { scale: 1.0, y: 0 }, { scale: 1.04, y: -8, duration: 4.2, ease: "none" }, 15.2);
+      tl.to("#s4-glow", { x: -20, y: 14, duration: 5.0, ease: "sine.inOut" }, 15.2);
+
+      // transition to end card
+      tl.to("#s4-private", { opacity: 0, y: -24, duration: 0.7, ease: "power2.inOut" }, 19.2);
+      tl.to("#s4-end", { opacity: 1, duration: 0.9, ease: "sine.out" }, 19.6);
+      tl.fromTo("#s4-end-icon", { scale: 0.9, y: 16, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.8, ease: "circ.out" }, 19.7);
+      tl.fromTo("#s4-end-title", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" }, 19.9);
+      tl.fromTo("#s4-end-sub", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "sine.out" }, 20.15);
+      tl.fromTo("#s4-cta", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "back.out(1.2)" }, 20.45);
+      // gentle hold
+      tl.to("#s4-end-icon", { y: -6, duration: 3.2, ease: "sine.inOut" }, 21.2);
+      tl.to("#s4-glow", { scale: 1.04, duration: 4.0, ease: "sine.inOut" }, 20.0);
+      // final fade
+      tl.to("#scene4", { opacity: 0, duration: 1.0, ease: "power2.in" }, 26.8);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

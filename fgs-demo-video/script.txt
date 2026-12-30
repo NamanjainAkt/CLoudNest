@@ -1,0 +1,9 @@
+You start an upload in CloudNest — and then you just leave. Your files keep moving.
+
+Every file is encrypted on your phone first, with A E S two fifty six. Then it's split into small chunks, and uploaded piece by piece into your own private Telegram cloud.
+
+Switch apps. Lock the screen. The upload keeps going. That's the foreground service at work: one visible notification, with live progress. You can pause or cancel at any time.
+
+Come back, and everything is synced — verified chunk by chunk. And the moment there's nothing left to send, the service stops.
+
+CloudNest uses the foreground service for one thing only: finishing the backups you started. Nothing else runs in the background. No tracking. No analytics.

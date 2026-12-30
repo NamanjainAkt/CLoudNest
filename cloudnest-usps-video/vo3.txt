@@ -1,0 +1,1 @@
+﻿Open files fast, even when you are offline.
